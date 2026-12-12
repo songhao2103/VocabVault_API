@@ -23,31 +23,61 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-await using (var scope = app.Services.CreateAsyncScope())
+var logger = app.Services
+    .GetRequiredService<ILogger<Program>>();
+
+try
 {
-    var services = scope.ServiceProvider;
+    logger.LogInformation("Starting database initialization...");
 
-    var dbContext = services
-        .GetRequiredService<ApplicationDbContext>();
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var services = scope.ServiceProvider;
 
-    // Tự động chạy migration
-    await dbContext.Database.MigrateAsync();
+        var dbContext = services
+            .GetRequiredService<ApplicationDbContext>();
 
-    // Lấy cấu hình Admin
-    var config = services
-        .GetRequiredService<IOptions<AdminUserOption>>();
+        // Migration
+        logger.LogInformation("Applying database migrations...");
 
-    // Lấy PasswordHasher
-    var passwordHasher = services
-        .GetRequiredService<IPasswordHasher>();
+        var pendingMigrations = await dbContext.Database
+            .GetPendingMigrationsAsync();
 
-    // Seed dữ liệu
-    await DbSeeder.SeedUserAsync(
-        dbContext,
-        config,
-        passwordHasher
-    );
+        foreach (var migration in pendingMigrations)
+        {
+            logger.LogInformation("Pending migration: {Migration}", migration);
+        }
+
+        await dbContext.Database.MigrateAsync();
+
+        logger.LogInformation("Database migrations applied successfully.");
+
+        // Seeder
+        logger.LogInformation("Starting database seeding...");
+
+        var config = services
+            .GetRequiredService<IOptions<AdminUserOption>>();
+
+        var passwordHasher = services
+            .GetRequiredService<IPasswordHasher>();
+
+        await DbSeeder.SeedUserAsync(
+            dbContext,
+            config,
+            passwordHasher
+        );
+
+        logger.LogInformation("Database seeding completed successfully.");
+    }
+
+    logger.LogInformation("Database initialization completed.");
 }
+catch (Exception ex)
+{
+    logger.LogCritical(ex, "Database initialization failed.");
+    throw;
+}
+
 
 app.Run();
 
