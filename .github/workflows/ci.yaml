@@ -16,7 +16,7 @@ jobs:
       steps:
         # Checkout source code
         - name: Checkout source
-          user: actions/checkout@v4
+          uses: actions/checkout@v4
 
         # Xác định môi trường theo nhánh
         - name: Set Enviroment variables
