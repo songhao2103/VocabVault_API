@@ -1,4 +1,4 @@
-
+﻿
 # ==========================================
 # Stage 1: Build
 # ==========================================
@@ -10,10 +10,10 @@ WORKDIR /src
 COPY . .
 
 # Restore dependencies
-RUN dotnet restore VocabVault.API/VocabVault.Api.csproj
+RUN dotnet restore VocabVault.Api/VocabVault.Api.csproj
 
 # Publish API
-RUN dotnet publish VocabVault.API/VocabVault.Api.csproj \
+RUN dotnet publish VocabVault.Api/VocabVault.Api.csproj \
     -c Release \
     -o /app/publish \
     --no-restore
