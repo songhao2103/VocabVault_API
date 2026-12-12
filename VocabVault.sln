@@ -1,0 +1,61 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37906.3
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VocabVault.Api", "VocabVault.Api\VocabVault.Api.csproj", "{A64988C0-C90C-4624-AF74-26FD42BBD8BF}"
+	ProjectSection(ProjectDependencies) = postProject
+		{0E55EF88-7F75-4746-8678-53752E3D75DB} = {0E55EF88-7F75-4746-8678-53752E3D75DB}
+		{C9178829-6C66-4D56-BB09-08A17D50A9D5} = {C9178829-6C66-4D56-BB09-08A17D50A9D5}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VocabVault.Domain", "VocabVault.Domain\VocabVault.Domain.csproj", "{0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VocabVault.Infrastructure", "VocabVault.Infrastructure\VocabVault.Infrastructure.csproj", "{C9178829-6C66-4D56-BB09-08A17D50A9D5}"
+	ProjectSection(ProjectDependencies) = postProject
+		{0E55EF88-7F75-4746-8678-53752E3D75DB} = {0E55EF88-7F75-4746-8678-53752E3D75DB}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VocabVault.Application", "VocabVault.Application\VocabVault.Application.csproj", "{0E55EF88-7F75-4746-8678-53752E3D75DB}"
+	ProjectSection(ProjectDependencies) = postProject
+		{0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73} = {0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73}
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}"
+	ProjectSection(SolutionItems) = preProject
+		.dockerignore = .dockerignore
+		.gitignore = .gitignore
+		docker-compose.yaml = docker-compose.yaml
+		Dockerfile = Dockerfile
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A64988C0-C90C-4624-AF74-26FD42BBD8BF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A64988C0-C90C-4624-AF74-26FD42BBD8BF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A64988C0-C90C-4624-AF74-26FD42BBD8BF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A64988C0-C90C-4624-AF74-26FD42BBD8BF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0380CE11-EF29-49CB-BDBA-E7C2F1FCEE73}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C9178829-6C66-4D56-BB09-08A17D50A9D5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C9178829-6C66-4D56-BB09-08A17D50A9D5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C9178829-6C66-4D56-BB09-08A17D50A9D5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C9178829-6C66-4D56-BB09-08A17D50A9D5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0E55EF88-7F75-4746-8678-53752E3D75DB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0E55EF88-7F75-4746-8678-53752E3D75DB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0E55EF88-7F75-4746-8678-53752E3D75DB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0E55EF88-7F75-4746-8678-53752E3D75DB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {EFDAB6D3-3320-4735-B4EA-AB2E0CC4482E}
+	EndGlobalSection
+EndGlobal

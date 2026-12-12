@@ -1,0 +1,44 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using System.Linq.Expressions;
+using VocabVault.Domain.Common;
+
+namespace VocabVault.Infrastructure.Persistence
+{
+    public class ApplicationDbContext : DbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+        {
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            // Apply configurations from the current assembly
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                // Global Query Filter cho mọi entity ISoftDelete (chỉ áp cho root của hierarchy)
+                if (entityType.BaseType is null &&
+                    typeof(ISoftDeleteEntity).IsAssignableFrom(entityType.ClrType))
+                {
+                    ApplySoftDeleteFilter(modelBuilder, entityType);
+                }
+            }
+
+            base.OnModelCreating(modelBuilder);
+        }
+
+        private static void ApplySoftDeleteFilter(ModelBuilder modelBuilder, IMutableEntityType entityType)
+        {
+            // e => e.IsDeleted == 0
+            var param = Expression.Parameter(entityType.ClrType, "e");
+            var isDeleted = Expression.Property(param, nameof(ISoftDeleteEntity.IsDeleted));
+            var body = Expression.Equal(isDeleted, Expression.Constant(0));
+
+            modelBuilder.Entity(entityType.ClrType)
+                .HasQueryFilter(Expression.Lambda(body, param));
+        }
+    }
+}

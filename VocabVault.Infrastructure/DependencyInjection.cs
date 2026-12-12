@@ -1,0 +1,69 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using VocabVault.Application.Interfaces;
+using VocabVault.Domain.Interfaces;
+using VocabVault.Infrastructure.Authentication;
+using VocabVault.Infrastructure.Persistence;
+using VocabVault.Infrastructure.Persistence.Interceptors;
+using VocabVault.Infrastructure.Persistence.Repositories;
+using VocabVault.Infrastructure.Services;
+
+namespace VocabVault.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(TimeProvider.System);
+
+        services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        {
+            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
+            options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+        });
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<ITokenGenerator, JwtTokenGenerator>();
+        services.AddJwtAuthentication(configuration);
+
+        RegisterRepositories(services);
+
+        return services;
+    }
+
+    private static void RegisterRepositories(IServiceCollection services)
+    {
+        var assembly = typeof(DependencyInjection).Assembly;
+
+        // Tìm tất cả interface kế thừa IRepository<T>
+        var repositoryInterfaces = assembly.GetTypes()
+            .Where(type =>
+                type.IsInterface &&
+                type != typeof(IRepository<>) &&
+                type.GetInterfaces().Any(i =>
+                    i.IsGenericType &&
+                    i.GetGenericTypeDefinition() == typeof(IRepository<>)));
+
+        // Tìm tất cả class triển khai Repository
+        var implementations = assembly.GetTypes()
+            .Where(type =>
+                type.IsClass &&
+                !type.IsAbstract);
+
+        foreach (var repositoryInterface in repositoryInterfaces)
+        {
+            var implementation = implementations.FirstOrDefault(type =>
+                repositoryInterface.IsAssignableFrom(type));
+
+            if (implementation != null)
+            {
+                services.AddScoped(repositoryInterface, implementation);
+            }
+        }
+    }
+
+}
