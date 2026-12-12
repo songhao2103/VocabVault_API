@@ -28,9 +28,9 @@ jobs:
             echo "COMPOSE_FILE=compose.prod.yaml" >> "$GITHUB_ENV"
 
           elif [[ "$GITHUB_REF_NAME" == "develop" ]]; then
-            echo "IMAGE_NAME=vocabvault-api-staging" >> "$GITHUB_ENV"
-            echo "DEPLOY_DIR=/opt/vocabvault-staging" >> "$GITHUB_ENV"
-            echo "COMPOSE_FILE=compose.staging.yaml" >> "$GITHUB_ENV"
+            echo "IMAGE_NAME=vocabvault-api-dev" >> "$GITHUB_ENV"
+            echo "DEPLOY_DIR=/opt/vocabvault-dev" >> "$GITHUB_ENV"
+            echo "COMPOSE_FILE=compose.dev.yaml" >> "$GITHUB_ENV"
 
           else
             echo "Branch không được hỗ trợ deploy"
