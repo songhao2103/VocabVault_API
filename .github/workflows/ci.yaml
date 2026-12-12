@@ -1,93 +1,102 @@
-﻿name: Deploy BE VocabVault
+﻿
+name: Deploy BE VocabVault
 
 on:
-   push:
-      branches:
-        - main
-        - develop
+  push:
+    branches:
+      - main
+      - develop
 
-   workflow_dispatch:
-
+  workflow_dispatch:
 
 jobs:
-   build-and-deploy:
-      runs-on: unbuntu-latest
+  build-and-deploy:
+    runs-on: ubuntu-latest
 
-      steps:
-        # Checkout source code
-        - name: Checkout source
-          uses: actions/checkout@v4
+    steps:
+      # 1. Checkout source code
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-        # Xác định môi trường theo nhánh
-        - name: Set Enviroment variables
-          run: |
-            if [ "${{ github.ref_name}}" == "main" ]; then
-              echo "IMAGE_NAME"=vocabvault-api-prod  >> $GITHUB_ENV
-              echo "DEPLOY_DIR"="/opt/vocabvailt_prod" >> $GITHUB_ENV
-              echo "COMPOSE_FILE=compose.prod.yaml" >> $GITHUB_ENV
-            elif [ "${{ github.ref_name}}" == "develop" ]; then
-              echo "IMAGE_NAME"=vocabvault-api-dev  >> $GITHUB_ENV
-              echo "DEPLOY_DIR"="/opt/vocabvailt_dev" >> $GITHUB_ENV
-              echo "COMPOSE_FILE=compose.dev.yaml" >> $GITHUB_ENV
-            else
-              echo "Nhánh không được hỗ trợ deploy"
-              exit 1
-            fi
-        
-        # Setup .NET 9
-        - name: Setup .NET
-          uses: actions/setup-dotnet@v4
-          with:
-            dotnet-version: '9.0.x'
+      # 2. Xác định môi trường theo branch
+      - name: Set Environment Variables
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            echo "IMAGE_NAME=vocabvault-api-prod" >> "$GITHUB_ENV"
+            echo "DEPLOY_DIR=/opt/vocabvault-prod" >> "$GITHUB_ENV"
+            echo "COMPOSE_FILE=compose.prod.yaml" >> "$GITHUB_ENV"
 
-        # Restore dependency
-        - name: Restore
-          run: dotnet restore
+          elif [[ "$GITHUB_REF_NAME" == "develop" ]]; then
+            echo "IMAGE_NAME=vocabvault-api-staging" >> "$GITHUB_ENV"
+            echo "DEPLOY_DIR=/opt/vocabvault-staging" >> "$GITHUB_ENV"
+            echo "COMPOSE_FILE=compose.staging.yaml" >> "$GITHUB_ENV"
 
-        # Build application
-        - name: Build Application
-          run: dotnet build --configuration Release --no-restore
+          else
+            echo "Branch không được hỗ trợ deploy"
+            exit 1
+          fi
 
-        # Login dockerhub
-        - name: Login Docker Hub
-          uses: docker/login-action@v3
-          with:
-            username: ${{ secrets.DOCKERHUB_USERNAME }}
-            password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # 3. Setup .NET 9
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
 
-        # BUild and push Dokcer Image
-        - name: Build and Push Docker Image
-          uses: docker/build-push-action@v6
-          with:
-            context: .
-            push: true
-            tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME}}:latest
+      # 4. Restore dependencies
+      - name: Restore
+        run: dotnet restore
 
-        # Deploy to VPS
-        - name: Deploy to VPS
-          uses: appleboy/ssh-action@v1
-          env:
-            DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
-            COMPOSE_FILE: ${{ env.COMPOSE_FILE }}
-          with:
-            host: ${{secrets.VPS_HOST }}
-            username: ${{ secrets.VPS_USERNAME }}
-            key: ${{ secrets.VPS_SSH_KEY }}
-            envs: DEPLOY_DIR,COMPOSE_FILE
-            script: |
-              echo "DEPLOY_DIR=$DEPLOY_DIR, COMPOSE_FILE=$COMPOSE_FILE"
-              cd "$DEPLOY_DIR"
+      # 5. Build application
+      - name: Build Application
+        run: dotnet build --configuration Release --no-restore
 
-              echo "Pulling latest Docker image..."
-              docker compose -f "$COMPOSE_FILE" pull
+      # 6. Login Docker Hub
+      - name: Login Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-              echo "Restarting API..."
-              docker compose -f "$COMPOSE_FILE" up -d
+      # 7. Build and Push Docker Image
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
 
-              echo "Removing unused images..."
-              docker compose -f "$COMPOSE_FILE" ps
+      # 8. Deploy to VPS
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1
+        env:
+          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
+          COMPOSE_FILE: ${{ env.COMPOSE_FILE }}
 
-              echo "Deployment completed!"
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: DEPLOY_DIR,COMPOSE_FILE
 
-            
-              
+          script: |
+            set -e
+
+            echo "Deploy directory: $DEPLOY_DIR"
+            echo "Compose file: $COMPOSE_FILE"
+
+            cd "$DEPLOY_DIR"
+
+            echo "Pulling latest Docker image..."
+            docker compose -f "$COMPOSE_FILE" pull
+
+            echo "Restarting API..."
+            docker compose -f "$COMPOSE_FILE" up -d
+
+            echo "Checking container status..."
+            docker compose -f "$COMPOSE_FILE" ps
+
+            echo "Deployment completed!"
