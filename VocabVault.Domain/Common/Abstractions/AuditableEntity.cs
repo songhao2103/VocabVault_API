@@ -1,5 +1,4 @@
-﻿
-namespace VocabVault.Domain.Common;
+﻿namespace VocabVault.Domain.Common.Abstractions;
 
 public abstract class AuditableEntity<TKey> : BaseEntity<TKey>, IAuditableEntity
     where TKey : notnull

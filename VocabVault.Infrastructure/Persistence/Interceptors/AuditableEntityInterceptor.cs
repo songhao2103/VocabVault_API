@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using VocabVault.Application.Interfaces;
-using VocabVault.Domain.Common;
+using VocabVault.Domain.Common.Abstractions;
 
 namespace VocabVault.Infrastructure.Persistence.Interceptors;
 

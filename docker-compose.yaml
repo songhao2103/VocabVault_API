@@ -14,6 +14,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__DefaultConnection: "Host=160.22.161.13;Port=5432;Database=vocabvault_dev_db;Username=vocabvault_user;Password=Dragonfly1122@"
 
     # depends_on:
     #   db:

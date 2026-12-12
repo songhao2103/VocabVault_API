@@ -1,7 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using System.Linq.Expressions;
-using VocabVault.Domain.Common;
+using VocabVault.Domain.Aggregates.User;
+using VocabVault.Domain.Common.Abstractions;
 
 namespace VocabVault.Infrastructure.Persistence
 {
@@ -11,6 +12,7 @@ namespace VocabVault.Infrastructure.Persistence
         {
         }
 
+        public DbSet<User> Users => Set<User>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

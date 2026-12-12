@@ -8,6 +8,7 @@ using VocabVault.Infrastructure.Authentication;
 using VocabVault.Infrastructure.Persistence;
 using VocabVault.Infrastructure.Persistence.Interceptors;
 using VocabVault.Infrastructure.Persistence.Repositories;
+using VocabVault.Infrastructure.Persistence.Seeder;
 using VocabVault.Infrastructure.Services;
 
 namespace VocabVault.Infrastructure;
@@ -24,6 +25,8 @@ public static class DependencyInjection
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
         });
+        services.AddOptions<AdminUserOption>()
+            .Bind(configuration.GetSection(AdminUserOption.SectionName));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -65,5 +68,4 @@ public static class DependencyInjection
             }
         }
     }
-
 }

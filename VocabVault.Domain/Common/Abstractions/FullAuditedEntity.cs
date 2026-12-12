@@ -1,4 +1,4 @@
-﻿namespace VocabVault.Domain.Common;
+﻿namespace VocabVault.Domain.Common.Abstractions;
 
 public abstract class FullAuditedEntity<TKey> : AuditableEntity<TKey>, ISoftDeleteEntity
     where TKey : notnull
