@@ -1,3 +1,4 @@
+
 # ==========================================
 # Stage 1: Build
 # ==========================================
@@ -5,14 +6,14 @@ FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 
 WORKDIR /src
 
-# Copy source code and solution
+# Copy source code
 COPY . .
 
 # Restore dependencies
-RUN dotnet restore VocabVault_API/VocabVault_API.csproj
+RUN dotnet restore VocabVault.API/VocabVault.Api.csproj
 
 # Publish API
-RUN dotnet publish VocabVault_API/VocabVault_API.csproj \
+RUN dotnet publish VocabVault.API/VocabVault.Api.csproj \
     -c Release \
     -o /app/publish \
     --no-restore
@@ -33,4 +34,4 @@ ENV ASPNETCORE_HTTP_PORTS=8080
 
 EXPOSE 8080
 
-ENTRYPOINT ["dotnet", "VocabVault_API.dll"]
+ENTRYPOINT ["dotnet", "VocabVault.Api.dll"]
