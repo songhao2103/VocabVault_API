@@ -7,6 +7,6 @@ public class CurrentUserService : ICurrentUserService
 {
     public User? GetCurrentUser()
     {
-        throw new NotImplementedException();
+        return null;
     }
 }
