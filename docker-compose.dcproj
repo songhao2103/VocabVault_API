@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" Sdk="Microsoft.Docker.Sdk">
+  <PropertyGroup Label="Globals">
+    <ProjectVersion>2.1</ProjectVersion>
+    <DockerTargetOS>Linux</DockerTargetOS>
+    <DockerPublishLocally>False</DockerPublishLocally>
+    <ProjectGuid>81dded9d-158b-e303-5f62-77a2896d2a5a</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include=".ai\ARCHITECTURE.md" />
+    <None Include=".ai\CONVENTIONS.md" />
+    <None Include=".ai\PROJECT.md" />
+    <None Include=".ai\prompts\user-management-feature.md" />
+    <None Include=".ai\skills\application\create-command-handler\SKILL.md" />
+    <None Include=".ai\skills\application\create-query-handler\SKILL.md" />
+    <None Include=".ai\skills\application\create-validator\SKILL.md" />
+    <None Include=".ai\skills\application\handle-result-and-errors\SKILL.md" />
+    <None Include=".ai\skills\domain\create-entity\SKILL.md" />
+    <None Include=".ai\skills\domain\create-value-object\SKILL.md" />
+    <None Include=".ai\skills\domain\implement-domain-behavior\SKILL.md" />
+    <None Include=".ai\skills\features\create-cross-layer-feature\SKILL.md" />
+    <None Include=".ai\skills\infrastructure\configure-authentication\SKILL.md" />
+    <None Include=".ai\skills\infrastructure\configure-ef-entity\SKILL.md" />
+    <None Include=".ai\skills\infrastructure\create-database-migration\SKILL.md" />
+    <None Include=".ai\skills\infrastructure\create-repository\SKILL.md" />
+    <None Include=".ai\skills\infrastructure\implement-infrastructure-service\SKILL.md" />
+    <None Include=".ai\skills\presentation\create-api-controller\SKILL.md" />
+    <None Include=".ai\skills\presentation\implement-api-error-response\SKILL.md" />
+    <None Include=".ai\skills\testing\add-tests-safely\SKILL.md" />
+    <None Include=".ai\SKILL_INDEX.md" />
+    <None Include=".ai\VALIDATION.md" />
+    <None Include=".github\copilot-instructions.md" />
+    <None Include="docker-compose.override.yml">
+      <DependentUpon>docker-compose.yml</DependentUpon>
+    </None>
+    <None Include="docker-compose.yml" />
+    <None Include=".dockerignore" />
+  </ItemGroup>
+</Project>

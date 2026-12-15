@@ -2,7 +2,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using VocabVault.Application.Common.Result;
+using VocabVault.Api.Extensions;
+using VocabVault.Domain.Common.Results;
 
 namespace VocabVault_API.Abstractions
 {
@@ -20,12 +21,7 @@ namespace VocabVault_API.Abstractions
 
         protected IActionResult FromResult<T>(Result<T> result)
         {
-            return result.StatusCode switch
-            {
-                StatusCodes.Status204NoContent => NoContent(),
-                StatusCodes.Status201Created => CreatedAtAction(null, result),
-                _ => StatusCode(result.StatusCode, result)
-            };
+            return this.ToActionResult(result);
         }
     }
 }

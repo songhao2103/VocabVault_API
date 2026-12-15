@@ -16,7 +16,7 @@ public class JwtTokenGenerator : ITokenGenerator
     {
         _config = config;
     }
-    string ITokenGenerator.GenerateToken(User user, IList<string> roles)
+    string ITokenGenerator.GenerateToken(User user)
     {
         var secretKey = _config["JwtSettings:Secret"];
         var issuer = _config["JwtSettings:Issuer"];

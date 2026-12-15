@@ -1,0 +1,35 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: VocabVault.Api/Dockerfile
+
+    container_name: vocabvault-api
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__DefaultConnection: "Host=160.22.161.13;Port=5432;Database=vocabvault_dev_db;Username=vocabvault_user;Password=Dragonfly1122@"
+      Serilog__WriteTo__1__Args__serverUrl: "http://seq:5341"
+
+    depends_on:
+      - seq
+
+  seq:
+    image: datalust/seq:latest
+    container_name: vocabvault-seq
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+    ports:
+      - "5342:80"
+    volumes:
+      - vocabvault_seq_data:/data
+
+volumes:
+  vocabvault_seq_data:

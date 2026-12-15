@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog;
 using VocabVault.Application.Interfaces;
 using VocabVault.Domain.Interfaces;
 using VocabVault.Infrastructure.Authentication;
@@ -29,12 +30,16 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(AdminUserOption.SectionName));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
+        services.AddScoped<AuthorizationSeeder>();
         services.AddJwtAuthentication(configuration);
 
         RegisterRepositories(services);
+        AddLoggingInfrastructure(configuration);
 
         return services;
     }
@@ -68,5 +73,12 @@ public static class DependencyInjection
                 services.AddScoped(repositoryInterface, implementation);
             }
         }
+    }
+
+    private static void AddLoggingInfrastructure(IConfiguration configuration)
+    {
+        Log.Logger = new LoggerConfiguration()
+                        .ReadFrom.Configuration(configuration)
+                        .CreateLogger();
     }
 }

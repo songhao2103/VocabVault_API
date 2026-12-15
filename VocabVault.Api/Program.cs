@@ -1,19 +1,34 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Serilog;
 using VocabVault.Application;
 using VocabVault.Application.Interfaces;
 using VocabVault.Infrastructure;
 using VocabVault.Infrastructure.Persistence;
 using VocabVault.Infrastructure.Persistence.Seeder;
+using VocabVault.Api.Extensions;
 using VocabVault_API.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSwaggerDocumentation();
+builder.Services.AddProblemDetails();
+builder.Host.UseSerilog();
 
 var app = builder.Build();
 
@@ -67,6 +82,8 @@ try
             passwordHasher
         );
 
+        await services.GetRequiredService<AuthorizationSeeder>().SeedAsync();
+
         logger.LogInformation("Database seeding completed successfully.");
     }
 
@@ -79,11 +96,9 @@ catch (Exception ex)
 }
 
 
-app.Run();
-
-
 app.UseHttpsRedirection();
 
+app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 

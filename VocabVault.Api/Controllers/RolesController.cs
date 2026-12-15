@@ -1,0 +1,19 @@
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using VocabVault.Application.Features.Authorization.Commands;
+using VocabVault.Application.Features.Authorization.Queries;
+using VocabVault_API.Abstractions;
+
+namespace VocabVault.Api.Controllers;
+
+public sealed class RolesController(IMediator mediator) : ApiController(mediator)
+{
+    [HttpGet]
+    public async Task<IActionResult> Get(CancellationToken cancellationToken) => FromResult(await _mediator.Send(new GetRolesQuery(), cancellationToken));
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken) => FromResult(await _mediator.Send(new GetRoleByIdQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/permissions")]
+    public async Task<IActionResult> GetPermissions(Guid id, CancellationToken cancellationToken) => FromResult(await _mediator.Send(new GetRolePermissionsQuery(id), cancellationToken));
+}

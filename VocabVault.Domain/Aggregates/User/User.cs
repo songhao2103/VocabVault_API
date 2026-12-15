@@ -12,6 +12,13 @@ public class User : FullAuditedEntity<Guid>
     public string Password { get; private set; } = string.Empty;
     public bool IsLocked { get; private set; } = false;
 
+    private readonly List<UserRole> _userRoles = [];
+    private readonly List<UserPermission> _userPermissions = [];
+    public IReadOnlyCollection<UserRole> UserRoles => _userRoles.AsReadOnly();
+    public IReadOnlyCollection<UserPermission> UserPermissions => _userPermissions.AsReadOnly();
+
+
+    private User() { }
 
     public User(Email email, string password, PhoneNumber? phoneNumber, string? userName, string? avatar)
     {
@@ -20,5 +27,35 @@ public class User : FullAuditedEntity<Guid>
         UserName = userName;
         Avatar = avatar;
         Password = password;
+    }
+
+    public UserRole AssignRole(Guid roleId)
+    {
+        var userRole = UserRoles.FirstOrDefault(x => x.RoleId == roleId);
+        if (userRole is not null) return userRole;
+        userRole = UserRole.Create(Id, roleId);
+        _userRoles.Add(userRole);
+        return userRole;
+    }
+
+    public bool RemoveRole(Guid roleId)
+    {
+        var userRole = _userRoles.FirstOrDefault(x => x.RoleId == roleId);
+        return userRole is not null && _userRoles.Remove(userRole);
+    }
+
+    public UserPermission AssignPermission(Guid permissionId)
+    {
+        var userPermission = UserPermissions.FirstOrDefault(x => x.PermissionId == permissionId);
+        if (userPermission is not null) return userPermission;
+        userPermission = UserPermission.Create(Id, permissionId);
+        _userPermissions.Add(userPermission);
+        return userPermission;
+    }
+
+    public bool RemovePermission(Guid permissionId)
+    {
+        var userPermission = _userPermissions.FirstOrDefault(x => x.PermissionId == permissionId);
+        return userPermission is not null && _userPermissions.Remove(userPermission);
     }
 }
