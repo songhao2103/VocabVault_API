@@ -45,11 +45,11 @@ jobs:
 
       # 4. Restore dependencies
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore VocabVault.Api/VocabVault.Api.csproj
 
       # 5. Build application
       - name: Build Application
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build VocabVault.Api/VocabVault.Api.csproj --configuration Release --no-restore
 
       # 6. Login Docker Hub
       - name: Login Docker Hub
