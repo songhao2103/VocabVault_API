@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include=".ai\ARCHITECTURE.md" />
+    <None Include=".ai\CONTROLLERS_IMPLEMENTATION.md" />
     <None Include=".ai\CONVENTIONS.md" />
     <None Include=".ai\PROJECT.md" />
     <None Include=".ai\prompts\user-management-feature.md" />
@@ -35,5 +36,6 @@
     </None>
     <None Include="docker-compose.yml" />
     <None Include=".dockerignore" />
+    <None Include="docs\FE-AUTH-API-RESPONSE.md" />
   </ItemGroup>
 </Project>

@@ -1,12 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Serilog;
+using VocabVault.Api.Extensions;
 using VocabVault.Application;
 using VocabVault.Application.Interfaces;
 using VocabVault.Infrastructure;
 using VocabVault.Infrastructure.Persistence;
 using VocabVault.Infrastructure.Persistence.Seeder;
-using VocabVault.Api.Extensions;
 using VocabVault_API.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -96,7 +96,10 @@ catch (Exception ex)
 }
 
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors("AllowAll");
 app.UseAuthentication();
