@@ -19,4 +19,27 @@ public static class PermissionCodes
         public const string Delete = "Vocabulary.Delete";
         public const string Import = "Vocabulary.Import";
     }
+
+    public static class Role
+    {
+        public const string View = "Role.View";
+        public const string Manage = "Role.Manage";
+    }
+
+    public static class Permission
+    {
+        public const string View = "Permission.View";
+    }
+
+    /// <summary>Xem / gán / gỡ role và permission trực tiếp của người dùng.</summary>
+    public static class UserAccess
+    {
+        public const string View = "UserAccess.View";
+        public const string Manage = "UserAccess.Manage";
+    }
+
+    public static class AiAssistant
+    {
+        public const string Use = "AiAssistant.Use";
+    }
 }

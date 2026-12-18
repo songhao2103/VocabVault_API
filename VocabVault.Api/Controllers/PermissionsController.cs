@@ -2,9 +2,12 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using VocabVault.Application.Features.Authorization.Queries;
 using VocabVault_API.Abstractions;
+using VocabVault.Application.Common.Authorization;
+using VocabVault.Infrastructure.Authorization;
 
 namespace VocabVault.Api.Controllers;
 
+[HasPermission(PermissionCodes.Permission.View)]
 public sealed class PermissionsController(IMediator mediator) : ApiController(mediator)
 {
     [HttpGet]

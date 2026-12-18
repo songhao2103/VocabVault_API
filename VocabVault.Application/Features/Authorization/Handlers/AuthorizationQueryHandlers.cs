@@ -1,6 +1,7 @@
 using MediatR;
 using VocabVault.Application.Features.Authorization.Dtos;
 using VocabVault.Application.Features.Authorization.Queries;
+using VocabVault.Application.Interfaces;
 using VocabVault.Domain.Aggregates.User;
 using VocabVault.Domain.Common.Results;
 using VocabVault.Domain.Interfaces;
@@ -97,5 +98,14 @@ internal sealed class GetUserEffectivePermissionsHandler(IUnitOfWork unitOfWork)
         var ids = rolePermissionIds.Union(directPermissionIds).ToHashSet();
         var permissions = await unitOfWork.Repository<Permission>().FindAsync(x => ids.Contains(x.Id), cancellationToken);
         return permissions.Select(AuthorizationMappings.ToDto).ToArray();
+    }
+}
+
+internal sealed class GetMyPermissionsHandler(ICurrentUserService currentUser, ISender sender) : IRequestHandler<GetMyPermissionsQuery, Result<IReadOnlyCollection<PermissionDto>>>
+{
+    public async Task<Result<IReadOnlyCollection<PermissionDto>>> Handle(GetMyPermissionsQuery request, CancellationToken cancellationToken)
+    {
+        if (currentUser.GetCurrentUserId() is not { } userId) return AuthorizationErrors.Unauthenticated;
+        return await sender.Send(new GetUserEffectivePermissionsQuery(userId), cancellationToken);
     }
 }

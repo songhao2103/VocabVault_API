@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using VocabVault.Application.Common.Authorization;
 using VocabVault.Domain.Aggregates.User;
 
@@ -7,8 +8,13 @@ namespace VocabVault.Infrastructure.Persistence.Seeder;
 public sealed class AuthorizationSeeder
 {
     private readonly ApplicationDbContext _dbContext;
+    private readonly AdminUserOption _adminUser;
 
-    public AuthorizationSeeder(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public AuthorizationSeeder(ApplicationDbContext dbContext, IOptions<AdminUserOption> adminUser)
+    {
+        _dbContext = dbContext;
+        _adminUser = adminUser.Value;
+    }
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
@@ -54,21 +60,47 @@ public sealed class AuthorizationSeeder
             }
         }
 
-        var existingLinks = await _dbContext.RolePermissions.ToListAsync(cancellationToken);
-        foreach (var definition in roleDefinitions.Values)
-        {
-            var role = rolesByCode[definition.Code];
-            var desiredPermissionIds = definition.PermissionCodes.Select(code => permissionsByCode[code].Id).ToHashSet();
-            var currentLinks = existingLinks.Where(x => x.RoleId == role.Id).ToList();
+        // Chỉ đồng bộ quyền cho SuperAdmin. Quyền của các role khác do admin quản lý qua API,
+        // seeder không thêm cũng không xoá để không ghi đè thay đổi của admin khi deploy lại.
+        var superAdmin = rolesByCode[RoleCodes.SuperAdmin];
+        await SyncSuperAdminPermissionsAsync(superAdmin, roleDefinitions[RoleCodes.SuperAdmin], permissionsByCode, cancellationToken);
 
-            foreach (var link in currentLinks.Where(x => !desiredPermissionIds.Contains(x.PermissionId)))
-                _dbContext.RolePermissions.Remove(link);
-
-            foreach (var permissionId in desiredPermissionIds.Where(id => currentLinks.All(x => x.PermissionId != id)))
-                await _dbContext.RolePermissions.AddAsync(RolePermission.Create(role.Id, permissionId), cancellationToken);
-        }
+        await EnsureAdminIsSuperAdminAsync(superAdmin, cancellationToken);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>SuperAdmin luôn có đúng toàn bộ quyền trong catalog (thêm quyền thiếu, gỡ quyền thừa).</summary>
+    private async Task SyncSuperAdminPermissionsAsync(
+        Role superAdmin,
+        RoleDefinition definition,
+        IReadOnlyDictionary<string, Permission> permissionsByCode,
+        CancellationToken cancellationToken)
+    {
+        var desiredPermissionIds = definition.PermissionCodes.Select(code => permissionsByCode[code].Id).ToHashSet();
+        var currentLinks = await _dbContext.RolePermissions.Where(x => x.RoleId == superAdmin.Id).ToListAsync(cancellationToken);
+
+        foreach (var link in currentLinks.Where(x => !desiredPermissionIds.Contains(x.PermissionId)))
+            _dbContext.RolePermissions.Remove(link);
+
+        foreach (var permissionId in desiredPermissionIds.Where(id => currentLinks.All(x => x.PermissionId != id)))
+            await _dbContext.RolePermissions.AddAsync(RolePermission.Create(superAdmin.Id, permissionId), cancellationToken);
+    }
+
+    /// <summary>
+    /// Tài khoản admin seed từ cấu hình luôn giữ role SuperAdmin,
+    /// tránh tình trạng không ai gọi được API phân quyền để gán role.
+    /// </summary>
+    private async Task EnsureAdminIsSuperAdminAsync(Role superAdmin, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(_adminUser.Email)) return;
+
+        var admin = await _dbContext.Users.FirstOrDefaultAsync(x => x.Email == _adminUser.Email, cancellationToken);
+        if (admin is null) return;
+
+        var hasRole = await _dbContext.UserRoles.AnyAsync(x => x.UserId == admin.Id && x.RoleId == superAdmin.Id, cancellationToken);
+        if (!hasRole)
+            await _dbContext.UserRoles.AddAsync(UserRole.Create(admin.Id, superAdmin.Id), cancellationToken);
     }
 }

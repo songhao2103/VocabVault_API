@@ -1,5 +1,6 @@
 using MediatR;
 using VocabVault.Application.Features.Authorization.Commands;
+using VocabVault.Application.Interfaces;
 using VocabVault.Domain.Aggregates.User;
 using VocabVault.Domain.Common.Results;
 using VocabVault.Domain.Interfaces;
@@ -11,9 +12,20 @@ internal static class AuthorizationErrors
     public static Error NotFound(string subject) => new($"{subject}.NotFound", $"{subject} was not found.", ErrorType.NotFound);
     public static Error Conflict(string subject) => new($"{subject}.Conflict", $"{subject} is already assigned.", ErrorType.Conflict);
     public static Error Missing(string subject) => new($"{subject}.Missing", $"{subject} is not assigned.", ErrorType.Conflict);
+    public static readonly Error Unauthenticated = new("Auth.Unauthenticated", "Không xác định được người dùng hiện tại.", ErrorType.Unauthorized);
 }
 
-internal sealed class AssignRoleToUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<AssignRoleToUserCommand, Result<bool>>
+internal static class PermissionCacheInvalidation
+{
+    /// <summary>Quyền của role thay đổi → xoá cache của mọi user đang giữ role đó.</summary>
+    public static async Task InvalidateRoleMembersAsync(IUnitOfWork unitOfWork, IPermissionService permissionService, Guid roleId, CancellationToken cancellationToken)
+    {
+        var members = await unitOfWork.Repository<UserRole>().FindAsync(x => x.RoleId == roleId, cancellationToken);
+        permissionService.Invalidate(members.Select(x => x.UserId));
+    }
+}
+
+internal sealed class AssignRoleToUserHandler(IUnitOfWork unitOfWork, IPermissionService permissionService) : IRequestHandler<AssignRoleToUserCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(AssignRoleToUserCommand request, CancellationToken cancellationToken)
     {
@@ -26,11 +38,12 @@ internal sealed class AssignRoleToUserHandler(IUnitOfWork unitOfWork) : IRequest
         if (await links.AnyAsync(x => x.UserId == request.UserId && x.RoleId == request.RoleId, cancellationToken)) return AuthorizationErrors.Conflict("UserRole");
         await links.AddAsync(user.AssignRole(request.RoleId), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        permissionService.Invalidate(request.UserId);
         return true;
     }
 }
 
-internal sealed class RemoveRoleFromUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<RemoveRoleFromUserCommand, Result<bool>>
+internal sealed class RemoveRoleFromUserHandler(IUnitOfWork unitOfWork, IPermissionService permissionService) : IRequestHandler<RemoveRoleFromUserCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(RemoveRoleFromUserCommand request, CancellationToken cancellationToken)
     {
@@ -43,11 +56,12 @@ internal sealed class RemoveRoleFromUserHandler(IUnitOfWork unitOfWork) : IReque
         user.RemoveRole(request.RoleId);
         links.Remove(link);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        permissionService.Invalidate(request.UserId);
         return true;
     }
 }
 
-internal sealed class AssignPermissionToUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<AssignPermissionToUserCommand, Result<bool>>
+internal sealed class AssignPermissionToUserHandler(IUnitOfWork unitOfWork, IPermissionService permissionService) : IRequestHandler<AssignPermissionToUserCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(AssignPermissionToUserCommand request, CancellationToken cancellationToken)
     {
@@ -60,11 +74,12 @@ internal sealed class AssignPermissionToUserHandler(IUnitOfWork unitOfWork) : IR
         if (await links.AnyAsync(x => x.UserId == request.UserId && x.PermissionId == request.PermissionId, cancellationToken)) return AuthorizationErrors.Conflict("UserPermission");
         await links.AddAsync(user.AssignPermission(request.PermissionId), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        permissionService.Invalidate(request.UserId);
         return true;
     }
 }
 
-internal sealed class RemovePermissionFromUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<RemovePermissionFromUserCommand, Result<bool>>
+internal sealed class RemovePermissionFromUserHandler(IUnitOfWork unitOfWork, IPermissionService permissionService) : IRequestHandler<RemovePermissionFromUserCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(RemovePermissionFromUserCommand request, CancellationToken cancellationToken)
     {
@@ -77,11 +92,12 @@ internal sealed class RemovePermissionFromUserHandler(IUnitOfWork unitOfWork) : 
         user.RemovePermission(request.PermissionId);
         links.Remove(link);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        permissionService.Invalidate(request.UserId);
         return true;
     }
 }
 
-internal sealed class AssignPermissionToRoleHandler(IUnitOfWork unitOfWork) : IRequestHandler<AssignPermissionToRoleCommand, Result<bool>>
+internal sealed class AssignPermissionToRoleHandler(IUnitOfWork unitOfWork, IPermissionService permissionService) : IRequestHandler<AssignPermissionToRoleCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(AssignPermissionToRoleCommand request, CancellationToken cancellationToken)
     {
@@ -94,11 +110,12 @@ internal sealed class AssignPermissionToRoleHandler(IUnitOfWork unitOfWork) : IR
         if (await links.AnyAsync(x => x.RoleId == request.RoleId && x.PermissionId == request.PermissionId, cancellationToken)) return AuthorizationErrors.Conflict("RolePermission");
         await links.AddAsync(role.AddPermission(request.PermissionId), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await PermissionCacheInvalidation.InvalidateRoleMembersAsync(unitOfWork, permissionService, request.RoleId, cancellationToken);
         return true;
     }
 }
 
-internal sealed class RemovePermissionFromRoleHandler(IUnitOfWork unitOfWork) : IRequestHandler<RemovePermissionFromRoleCommand, Result<bool>>
+internal sealed class RemovePermissionFromRoleHandler(IUnitOfWork unitOfWork, IPermissionService permissionService) : IRequestHandler<RemovePermissionFromRoleCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(RemovePermissionFromRoleCommand request, CancellationToken cancellationToken)
     {
@@ -111,6 +128,8 @@ internal sealed class RemovePermissionFromRoleHandler(IUnitOfWork unitOfWork) : 
         role.RemovePermission(request.PermissionId);
         links.Remove(link);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await PermissionCacheInvalidation.InvalidateRoleMembersAsync(unitOfWork, permissionService, request.RoleId, cancellationToken);
         return true;
     }
 }
+

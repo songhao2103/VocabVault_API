@@ -13,6 +13,12 @@ public static class PermissionCatalog
         new(PermissionCodes.Vocabulary.Create, "Create vocabulary", "Vocabulary", "Create", "Create vocabulary."),
         new(PermissionCodes.Vocabulary.Update, "Update vocabulary", "Vocabulary", "Update", "Update vocabulary."),
         new(PermissionCodes.Vocabulary.Delete, "Delete vocabulary", "Vocabulary", "Delete", "Delete vocabulary."),
-        new(PermissionCodes.Vocabulary.Import, "Import vocabulary", "Vocabulary", "Import", "Import vocabulary.")
+        new(PermissionCodes.Vocabulary.Import, "Import vocabulary", "Vocabulary", "Import", "Import vocabulary."),
+        new(PermissionCodes.Role.View, "View roles", "Role", "View", "View roles and their permissions."),
+        new(PermissionCodes.Role.Manage, "Manage roles", "Role", "Manage", "Assign or remove permissions of roles."),
+        new(PermissionCodes.Permission.View, "View permissions", "Permission", "View", "View the permission catalog."),
+        new(PermissionCodes.UserAccess.View, "View user access", "UserAccess", "View", "View roles and permissions of users."),
+        new(PermissionCodes.UserAccess.Manage, "Manage user access", "UserAccess", "Manage", "Assign or remove roles and permissions of users."),
+        new(PermissionCodes.AiAssistant.Use, "Use AI assistant", "AiAssistant", "Use", "Use AI assistant features.")
     ];
 }

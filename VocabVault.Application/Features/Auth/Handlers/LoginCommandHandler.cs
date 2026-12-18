@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using VocabVault.Application.Features.Auth.Commands;
 using VocabVault.Application.Features.Auth.Dtos;
@@ -15,40 +15,48 @@ internal class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginD
     private readonly ILogger<LoginCommandHandler> _logger;
     private readonly ITokenGenerator _tokenGenerator;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly IUnitOfWork _unitOfWork;
 
     public LoginCommandHandler(IUserRepository userRepository,
                                 ILogger<LoginCommandHandler> logger,
                                 ITokenGenerator tokenGenerator,
-                                IRefreshTokenRepository refreshTokenRepository)
+                                IRefreshTokenRepository refreshTokenRepository,
+                                IPasswordHasher passwordHasher,
+                                IUnitOfWork unitOfWork)
     {
         _userRepository = userRepository;
         _logger = logger;
         _tokenGenerator = tokenGenerator;
         _refreshTokenRepository = refreshTokenRepository;
+        _passwordHasher = passwordHasher;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<Result<LoginDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var existUser = await _userRepository.FirstOrDefaultAsync(x => x.Email == request.Email);
+        var existUser = await _userRepository.FirstOrDefaultAsync(x => x.Email == request.Email, cancellationToken);
 
-        if (existUser == null)
+        if (existUser is null || !_passwordHasher.Verify(request.Password, existUser.Password))
         {
-            return Result<LoginDto>.Failure(new Error("User.NotFound!", "Không tìm thấy người dùng", ErrorType.NotFound));
-        }    
+            _logger.LogInformation("Đăng nhập thất bại cho email {Email}", request.Email);
+            return AuthErrors.InvalidCredentials;
+        }
 
+        if (existUser.IsLocked)
+        {
+            return AuthErrors.UserLocked;
+        }
 
         var accessToken = _tokenGenerator.GenerateToken(existUser);
         var (refreshTokenEntity, plainToken) = RefreshToken.Create(
-                existUser.Id,
-                expirationDays: 7
-                //ipAddress: request.IpAddress,
-                //userAgent: request.UserAgent
-            );
+            existUser.Id,
+            AuthConstants.RefreshTokenExpirationDays,
+            request.IpAddress,
+            request.UserAgent);
 
-        await _refreshTokenRepository.AddAsync(
-            refreshTokenEntity,
-            cancellationToken
-        );
+        await _refreshTokenRepository.AddAsync(refreshTokenEntity, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result<LoginDto>.Success(new LoginDto
         {

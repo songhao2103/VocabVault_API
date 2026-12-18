@@ -29,7 +29,7 @@ public static class SwaggerExtension
             });
 
             // Apply JWT security to protected endpoints
-            //options.OperationFilter<AuthorizeOperationFilter>();
+            options.OperationFilter<AuthorizeOperationFilter>();
 
             // XML Documentation
             var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";

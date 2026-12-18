@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using VocabVault.Domain.Common.Abstractions;
 
@@ -40,12 +40,11 @@ public class RefreshToken : BaseEntity<Guid>
 
         var plainToken = Convert.ToBase64String(randomBytes);
 
-        var tokenHash = Convert.ToHexString(
-            SHA256.HashData(Encoding.UTF8.GetBytes(plainToken))
-        );
+        var tokenHash = ComputeHash(plainToken);
 
         var entity = new RefreshToken
         {
+            Id = Guid.NewGuid(),
             UserId = userId,
             TokenHash = tokenHash,
             ExpiresAt = DateTime.UtcNow.AddDays(expirationDays),
@@ -65,12 +64,20 @@ public class RefreshToken : BaseEntity<Guid>
         RevokedByIp = ipAddress;
     }
 
+    /// <summary>
+    /// Thu hồi token này vì đã được đổi sang token mới (refresh token rotation).
+    /// </summary>
+    public void ReplaceWith(Guid newTokenId, string? ipAddress = null)
+    {
+        Revoke(ipAddress);
+        ReplacedByTokenId = newTokenId;
+    }
+
+    public static string ComputeHash(string plainToken)
+        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(plainToken)));
+
     public bool VerifyToken(string plainToken)
     {
-        var hash = Convert.ToHexString(
-            SHA256.HashData(Encoding.UTF8.GetBytes(plainToken))
-        );
-
-        return TokenHash == hash;
+        return TokenHash == ComputeHash(plainToken);
     }
 }

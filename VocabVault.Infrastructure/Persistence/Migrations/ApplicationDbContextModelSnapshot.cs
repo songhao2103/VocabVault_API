@@ -280,6 +280,372 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Topic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("topics", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("87b8007b-bfe3-4e94-825f-027bde6b6dda"),
+                            Name = "Business",
+                            Slug = "business"
+                        },
+                        new
+                        {
+                            Id = new Guid("ddb06687-5616-41be-bf88-0f139e054f64"),
+                            Name = "Technology",
+                            Slug = "technology"
+                        },
+                        new
+                        {
+                            Id = new Guid("d11af51e-1089-4066-baf3-d73645dfbda8"),
+                            Name = "Travel",
+                            Slug = "travel"
+                        },
+                        new
+                        {
+                            Id = new Guid("8fe1ee6e-7ae8-4a39-aca8-466decd257a1"),
+                            Name = "Education",
+                            Slug = "education"
+                        },
+                        new
+                        {
+                            Id = new Guid("98f54114-80eb-4630-bd28-6cb2ab5c4fd4"),
+                            Name = "Food",
+                            Slug = "food"
+                        },
+                        new
+                        {
+                            Id = new Guid("ce14f1c4-42a7-477e-bcfe-cec9671947d2"),
+                            Name = "Daily Life",
+                            Slug = "daily-life"
+                        });
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Word", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "Slug")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = 0");
+
+                    b.ToTable("words", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordExample", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EnglishText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VietnameseText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("WordSenseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WordSenseId");
+
+                    b.ToTable("word_examples", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordForm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FormText")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("FormType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WordId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WordId");
+
+                    b.ToTable("word_forms", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordPronunciation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Accent")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("AudioSource")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("AudioUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ipa")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WordFormId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WordFormId");
+
+                    b.ToTable("word_pronunciations", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordRelation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("RelationType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("SourceWordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetWordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetWordId");
+
+                    b.HasIndex("SourceWordId", "RelationType");
+
+                    b.HasIndex("SourceWordId", "TargetWordId", "RelationType")
+                        .IsUnique();
+
+                    b.ToTable("word_relations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_word_relations_not_self", "\"SourceWordId\" <> \"TargetWordId\"");
+                        });
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordSense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EnglishDefinition")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("PartOfSpeech")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("SenseOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VietnameseMeaning")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("WordId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WordId");
+
+                    b.ToTable("word_senses", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordTopic", b =>
+                {
+                    b.Property<Guid>("WordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("WordId", "TopicId");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("word_topics", (string)null);
+                });
+
             modelBuilder.Entity("VocabVault.Domain.Aggregates.User.RolePermission", b =>
                 {
                     b.HasOne("VocabVault.Domain.Aggregates.User.Permission", "Permission")
@@ -337,6 +703,97 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Word", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordExample", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.WordSense", "WordSense")
+                        .WithMany("Examples")
+                        .HasForeignKey("WordSenseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WordSense");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordForm", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", "Word")
+                        .WithMany("Forms")
+                        .HasForeignKey("WordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Word");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordPronunciation", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.WordForm", "WordForm")
+                        .WithMany("Pronunciations")
+                        .HasForeignKey("WordFormId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WordForm");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordRelation", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", "SourceWord")
+                        .WithMany()
+                        .HasForeignKey("SourceWordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", "TargetWord")
+                        .WithMany()
+                        .HasForeignKey("TargetWordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SourceWord");
+
+                    b.Navigation("TargetWord");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordSense", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", "Word")
+                        .WithMany("Senses")
+                        .HasForeignKey("WordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Word");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordTopic", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Topic", "Topic")
+                        .WithMany("WordTopics")
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", "Word")
+                        .WithMany("WordTopics")
+                        .HasForeignKey("WordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Topic");
+
+                    b.Navigation("Word");
+                });
+
             modelBuilder.Entity("VocabVault.Domain.Aggregates.User.Permission", b =>
                 {
                     b.Navigation("RolePermissions");
@@ -356,6 +813,30 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.Navigation("UserPermissions");
 
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Topic", b =>
+                {
+                    b.Navigation("WordTopics");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Word", b =>
+                {
+                    b.Navigation("Forms");
+
+                    b.Navigation("Senses");
+
+                    b.Navigation("WordTopics");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordForm", b =>
+                {
+                    b.Navigation("Pronunciations");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.WordSense", b =>
+                {
+                    b.Navigation("Examples");
                 });
 #pragma warning restore 612, 618
         }

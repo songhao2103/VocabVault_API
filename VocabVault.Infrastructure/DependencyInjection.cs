@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using VocabVault.Application.Interfaces;
 using VocabVault.Domain.Interfaces;
+using VocabVault.Infrastructure.Ai;
 using VocabVault.Infrastructure.Authentication;
+using VocabVault.Infrastructure.Authorization;
 using VocabVault.Infrastructure.Persistence;
 using VocabVault.Infrastructure.Persistence.Interceptors;
 using VocabVault.Infrastructure.Persistence.Repositories;
@@ -32,11 +34,15 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IWordRepository, WordRepository>();
+        services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddPermissionAuthorization();
         services.AddScoped<ITokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<AuthorizationSeeder>();
         services.AddJwtAuthentication(configuration);
+        services.AddAiServices(configuration);
 
         RegisterRepositories(services);
         AddLoggingInfrastructure(configuration);

@@ -1,49 +1,84 @@
-# T�i li?u t�ch h?p FE: Authentication v� Base API Response
+# Tài liệu tích hợp FE: Authentication và Base API Response
 
-T�i li?u n�y m� t? contract hi?n t?i c?a API ?? client FE g?i API v� x? l� response th?ng nh?t.
+Tài liệu mô tả các endpoint xác thực (đăng nhập, làm mới token, đăng xuất) và format response chung của toàn bộ API.
 
-## 1. Base URL v� format JSON
+| Method | Endpoint | Mục đích | Cần access token |
+|---|---|---|---|
+| POST | `/api/Auth/login` | Đăng nhập, nhận access token + refresh token | Không |
+| POST | `/api/Auth/refresh` | Đổi refresh token lấy cặp token mới | Không |
+| POST | `/api/Auth/logout` | Thu hồi refresh token | Không |
 
-C�c controller d�ng route:
+Tài liệu liên quan: `docs/FE-PERMISSION-API.md`, `docs/FE-VOCABULARY-API.md`, `docs/FE-AI-ASSISTANT-API.md`.
 
-```text
-/api/{controller}
-```
+## 1. Quy ước chung
 
-V� d? `AuthController` c� endpoint:
+Base URL khi chạy local: `http://localhost:5244` hoặc `https://localhost:7170`. JSON dùng camelCase.
 
-```text
-POST /api/Auth/login
-```
-
-ASP.NET Core ?ang s? d?ng JSON camelCase m?c ??nh. FE n�n g?i v� ??c JSON theo camelCase.
-
-Request header th�ng th??ng:
+Header:
 
 ```http
 Content-Type: application/json
 Accept: application/json
 ```
 
-V?i endpoint y�u c?u ??ng nh?p, th�m:
+Endpoint cần đăng nhập thì thêm:
 
 ```http
 Authorization: Bearer <accessToken>
 ```
 
-Kh�ng g?i token ? query string ho?c trong request body.
+Không gửi token qua query string. Không log, không đưa token vào URL, telemetry hay thông báo lỗi.
 
-## 2. ??ng nh?p
+## 2. Cấu trúc base response
 
-### Endpoint
+Mọi response (thành công, lỗi nghiệp vụ, lỗi validation, 401/403 từ middleware xác thực, lỗi 500) đều bọc trong `ApiResponse`.
+
+### Thành công
+
+```json
+{
+  "success": true,
+  "data": {},
+  "error": null,
+  "statusCode": 200
+}
+```
+
+### Thất bại
+
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "Error.Code",
+    "message": "Mô tả lỗi",
+    "details": null
+  },
+  "statusCode": 400
+}
+```
+
+| Property | Kiểu | Ý nghĩa |
+|---|---|---|
+| `success` | `boolean` | `true` khi thành công |
+| `data` | `any \| null` | Payload khi thành công, `null` khi lỗi |
+| `error.code` | `string` | Mã ổn định để FE rẽ nhánh xử lý |
+| `error.message` | `string` | Thông báo tiếng Việt, dùng để hiển thị |
+| `error.details` | `object \| null` | Lỗi theo từng field, chỉ có khi validation lỗi |
+| `statusCode` | `number` | Trùng với HTTP status |
+
+FE rẽ nhánh theo `error.code`, không theo `error.message` vì message có thể thay đổi.
+
+Ngoại lệ duy nhất: body JSON sai cú pháp (không parse được) sẽ bị ASP.NET Core trả `400` dạng `ProblemDetails`, không có `success`/`error`. FE cần fallback theo HTTP status nếu không đọc được `error`.
+
+## 3. Đăng nhập
 
 ```http
 POST /api/Auth/login
 ```
 
-Endpoint login cho ph�p anonymous, kh�ng c?n `Authorization`.
-
-### Request body
+### Request
 
 ```json
 {
@@ -52,16 +87,12 @@ Endpoint login cho ph�p anonymous, kh�ng c?n `Authorization`.
 }
 ```
 
-Validation hi?n t?i:
+Validation:
 
-- `email` b?t bu?c v� ph?i ?�ng ??nh d?ng email.
-- `password` b?t bu?c v� c� t?i thi?u 8 k� t?.
+- `email`: bắt buộc, đúng định dạng email.
+- `password`: bắt buộc, tối thiểu 8 ký tự.
 
-### Success response
-
-HTTP status: `200 OK`
-
-Response c� d?ng:
+### Response thành công: `200 OK`
 
 ```json
 {
@@ -71,9 +102,7 @@ Response c� d?ng:
     "refreshToken": "<refresh-token>",
     "userInfo": {
       "id": "00000000-0000-0000-0000-000000000000",
-      "email": {
-        "value": "user@example.com"
-      },
+      "email": { "value": "user@example.com" },
       "phoneNumber": null,
       "userName": "user",
       "avatar": null,
@@ -85,102 +114,184 @@ Response c� d?ng:
 }
 ```
 
-L?u �:
+Lưu ý:
 
-- T�n property hi?n t?i l� `accesstoken` (kh�ng ph?i `accessToken`) do property C# ?ang l� `Accesstoken`. FE n�n d�ng ?�ng t�n n�y.
-- `refreshToken` ???c tr? v? c�ng login response.
-- `email` v� `phoneNumber` l� value object. V?i c?u h�nh serializer hi?n t?i, FE c?n ki?m tra gi� tr? trong property `value` thay v� gi? ??nh ?�y l� chu?i tr?c ti?p.
-- Access token ch?a c�c claim `sub`, `jti` v� `email`; token ???c ki?m tra issuer, audience, lifetime v� signing key ? API.
+- Tên property là `accesstoken` (chữ `t` thường), không phải `accessToken`.
+- `email` và `phoneNumber` là value object, giá trị nằm trong property `value`.
 
-### L?u token ph�a FE
+### Lỗi
 
-Sau khi login th�nh c�ng:
+| HTTP | `error.code` | Khi nào |
+|---:|---|---|
+| 400 | `Validation.Failed` | Email/mật khẩu không hợp lệ về định dạng |
+| 401 | `Auth.InvalidCredentials` | Sai email hoặc sai mật khẩu (API cố ý không phân biệt hai trường hợp) |
+| 403 | `Auth.UserLocked` | Tài khoản bị khóa |
 
-1. L?y `data.accesstoken` ?? g?i c�c endpoint protected.
-2. G?i token ? header `Authorization: Bearer <token>` cho m?i request protected.
-3. Kh�ng log ho?c ??a access token/refresh token v�o telemetry, URL ho?c th�ng b�o l?i.
-4. Khi logout, FE n�n x�a token local. Hi?n t?i repository ch?a c� endpoint refresh/revoke token ???c expose ?? FE g?i.
-
-V� d?:
+## 4. Làm mới token
 
 ```http
-GET /api/SomeResource
-Authorization: Bearer eyJ...
+POST /api/Auth/refresh
 ```
 
-## 3. C?u tr�c base response
+Không cần header `Authorization`, vì endpoint này thường được gọi đúng lúc access token đã hết hạn.
 
-### Th�nh c�ng
+### Request
 
-T?t c? k?t qu? th�nh c�ng ???c map v? `ApiResponse<T>`:
+```json
+{
+  "refreshToken": "<refresh-token>"
+}
+```
+
+### Response thành công: `200 OK`
 
 ```json
 {
   "success": true,
-  "data": {},
+  "data": {
+    "accesstoken": "<jwt-access-token-moi>",
+    "refreshToken": "<refresh-token-moi>"
+  },
   "error": null,
   "statusCode": 200
 }
 ```
 
-Contract:
+**Quan trọng: refresh token chỉ dùng được một lần (rotation).** Sau mỗi lần refresh thành công, refresh token cũ bị thu hồi. FE phải lưu đè **cả hai** token mới.
 
-| Property | Ki?u | � ngh?a |
-|---|---|---|
-| `success` | `boolean` | `true` khi use case th�nh c�ng |
-| `data` | `object \| array \| primitive \| null` | Payload th�nh c�ng |
-| `error` | `object \| null` | Lu�n `null` khi th�nh c�ng |
-| `statusCode` | `number` | HTTP status t??ng ?ng |
+Nếu một refresh token đã bị đổi rồi mà vẫn được gửi lên lần nữa, server coi là token bị đánh cắp và **thu hồi toàn bộ phiên đăng nhập của user** trên mọi thiết bị. Vì vậy FE không được gọi refresh song song bằng cùng một token (xem mục 7).
 
-FE n�n ki?m tra c? HTTP status v� `success`; kh�ng n�n ch? d?a v�o HTTP status.
+### Lỗi
 
-### Th?t b?i
+| HTTP | `error.code` | Khi nào | FE xử lý |
+|---:|---|---|---|
+| 400 | `Validation.Failed` | Thiếu `refreshToken` | Coi như phiên hết hạn |
+| 401 | `Auth.InvalidRefreshToken` | Token không tồn tại, hết hạn, đã bị thu hồi hoặc bị dùng lại | Xóa token, chuyển về trang login |
+| 403 | `Auth.UserLocked` | Tài khoản bị khóa sau khi đăng nhập | Xóa token, báo tài khoản bị khóa |
 
-L?i nghi?p v?/validation ???c map v?:
+## 5. Đăng xuất
+
+```http
+POST /api/Auth/logout
+```
+
+Không cần header `Authorization`, gọi được kể cả khi access token đã hết hạn.
+
+### Request
+
+```json
+{
+  "refreshToken": "<refresh-token>"
+}
+```
+
+### Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": true,
+  "error": null,
+  "statusCode": 200
+}
+```
+
+Endpoint luôn trả thành công kể cả khi token không tồn tại hoặc đã bị thu hồi trước đó. Chỉ trả `400 Validation.Failed` khi thiếu `refreshToken`.
+
+Sau khi gọi, FE xóa cả access token và refresh token ở local. Kể cả khi request logout lỗi mạng, FE vẫn xóa token local.
+
+Lưu ý: access token là JWT nên **không thu hồi được**; nó vẫn dùng được tới khi hết hạn. Logout chỉ chặn việc lấy access token mới.
+
+## 6. Lỗi xác thực và phân quyền ở các endpoint khác
+
+| HTTP | `error.code` | Ý nghĩa | FE xử lý |
+|---:|---|---|---|
+| 401 | `Auth.Unauthenticated` | Thiếu access token, token sai, hoặc **token hết hạn** | Gọi `/api/Auth/refresh` rồi gửi lại request (mục 7) |
+| 403 | `Auth.Forbidden` | Token hợp lệ nhưng không có quyền | Báo không có quyền. **Không** refresh, không logout |
+
+Ví dụ 401 khi access token hết hạn:
 
 ```json
 {
   "success": false,
   "data": null,
   "error": {
-    "code": "Error.Code",
-    "message": "M� t? l?i",
+    "code": "Auth.Unauthenticated",
+    "message": "Bạn chưa đăng nhập hoặc token không hợp lệ.",
     "details": null
   },
-  "statusCode": 400
+  "statusCode": 401
 }
 ```
 
-Contract c?a `error`:
+Body không phân biệt "hết hạn" với "sai token". Header `WWW-Authenticate` của response hết hạn có chứa `error="invalid_token", error_description="The token expired at ..."`, nhưng FE không cần dựa vào header này: cứ gặp 401 là thử refresh một lần.
 
-| Property | Ki?u | � ngh?a |
-|---|---|---|
-| `code` | `string` | M� ?n ??nh ?? FE ph�n nh�nh x? l� |
-| `message` | `string` | Th�ng b�o hi?n th? ho?c fallback |
-| `details` | `object \| null` | Chi ti?t validation theo field |
+Ví dụ 403:
 
-Kh�ng n�n d�ng `message` l�m m� ?i?u ki?n v� message c� th? thay ??i ho?c ???c localize.
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "Auth.Forbidden",
+    "message": "Bạn không có quyền: Vocabulary.Create.",
+    "details": null
+  },
+  "statusCode": 403
+}
+```
 
-## 4. HTTP status v� c�ch x? l� l?i
+Thời gian sống:
 
-| HTTP status | `ErrorType`/ngu?n l?i | C�ch FE n�n x? l� |
-|---:|---|---|
-| `200` | Success | ??c `data` |
-| `400` | `Validation` | Hi?n th? l?i field t? `error.details` |
-| `401` | `Unauthorized` ho?c JWT challenge | X�a access token hi?n t?i, ??a ng??i d�ng v? login ho?c th?c hi?n flow refresh n?u FE c� flow ri�ng |
-| `403` | `Forbidden` | Hi?n th? kh�ng c� quy?n truy c?p; kh�ng t? ??ng coi l� token h?t h?n |
-| `404` | `NotFound` | Hi?n th? resource kh�ng t?n t?i |
-| `409` | `Conflict` | Hi?n th? conflict theo `error.code`/`error.message` |
-| `422` | `Failure` ho?c l?i ch?a ???c ph�n lo?i | Hi?n th? l?i nghi?p v? t?ng qu�t |
-| `500` | Unhandled exception | Hi?n th? l?i h? th?ng t?ng qu�t, kh�ng hi?n th? chi ti?t exception |
+| Token | Thời hạn |
+|---|---|
+| Access token | Theo cấu hình `JwtSettings:DurationInMinutes` (dev hiện là 10 phút). Server cho phép trễ thêm tối đa 5 phút (clock skew) |
+| Refresh token | 7 ngày kể từ lần login hoặc refresh gần nhất |
 
-C�c l?i do `Result` t?o ra d�ng c�ng envelope `ApiResponse`. Tuy nhi�n, `401`/`403` ph�t sinh tr?c ti?p t? ASP.NET Core authentication/authorization middleware hi?n ch?a c� custom response handler; trong m?t s? tr??ng h?p response c� th? kh�ng c� c�ng envelope. FE c?n c� fallback theo HTTP status tr??c khi parse `error`.
+## 7. Luồng xử lý gợi ý cho HTTP interceptor
 
-## 5. Validation response
+1. Gắn `Authorization: Bearer <accesstoken>` cho mọi request, trừ `/api/Auth/login`, `/api/Auth/refresh`, `/api/Auth/logout`.
+2. Gặp `401` ở endpoint thường:
+   - Nếu đang có một request refresh chạy, **chờ nó** thay vì gọi refresh mới.
+   - Nếu chưa, gọi `POST /api/Auth/refresh` với refresh token đang lưu.
+   - Refresh thành công: lưu đè cả 2 token, gửi lại request ban đầu **một lần**.
+   - Refresh thất bại: xóa token, chuyển về login.
+3. Request gửi lại mà vẫn `401` thì không refresh nữa, chuyển về login (tránh vòng lặp).
+4. Gặp `403`: báo không có quyền, giữ nguyên phiên.
 
-Khi request login kh�ng h?p l?, response d? ki?n:
+Pseudo-code:
 
-HTTP status: `400 Bad Request`
+```ts
+let refreshing: Promise<boolean> | null = null;
+
+async function request(config, retried = false) {
+  const res = await http(withAuth(config));
+  if (res.status !== 401 || retried || isAuthEndpoint(config.url)) return res;
+
+  refreshing ??= refreshTokens().finally(() => (refreshing = null));
+  const ok = await refreshing;
+  if (!ok) {
+    clearTokens();
+    redirectToLogin();
+    return res;
+  }
+  return request(config, true);
+}
+
+async function refreshTokens(): Promise<boolean> {
+  const res = await http.post('/api/Auth/refresh', { refreshToken: getRefreshToken() });
+  if (!res.ok) return false;
+  const { accesstoken, refreshToken } = res.body.data;
+  saveTokens(accesstoken, refreshToken);
+  return true;
+}
+```
+
+Nếu app mở nhiều tab, cần đồng bộ việc refresh giữa các tab (ví dụ dùng `BroadcastChannel` hoặc Web Locks API). Nếu không, hai tab có thể cùng gửi một refresh token và làm toàn bộ phiên bị thu hồi.
+
+## 8. Validation response
+
+HTTP `400`:
 
 ```json
 {
@@ -188,69 +299,33 @@ HTTP status: `400 Bad Request`
   "data": null,
   "error": {
     "code": "Validation.Failed",
-    "message": "D? li?u kh�ng h?p l?",
+    "message": "Dữ liệu không hợp lệ",
     "details": {
-      "Email": [
-        "Email kh�ng ???c ?? tr?ng."
-      ],
-      "Password": [
-        "M?t kh?u ph?i c� �t nh?t 8 k� t?."
-      ]
+      "Email": ["Email không được để trống."],
+      "Password": ["Mật khẩu phải có ít nhất 8 ký tự."]
     }
   },
   "statusCode": 400
 }
 ```
 
-T�n field trong `details` hi?n theo t�n property C# (`Email`, `Password`). FE n�n h? tr? mapping kh�ng ph�n bi?t hoa th??ng ho?c map c? th? c�c t�n n�y.
+Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `Password`, `RefreshToken`). FE nên map không phân biệt hoa thường.
 
-## 6. V� d? x? l� ph�a FE
+## 9. Bảng HTTP status tổng hợp
 
-Pseudo-code:
+| HTTP | Nguồn | FE xử lý |
+|---:|---|---|
+| 200 | Thành công | Đọc `data` |
+| 400 | `Validation.Failed` | Hiển thị lỗi theo field từ `error.details` |
+| 401 | Chưa xác thực / token hết hạn / sai thông tin đăng nhập | Ở endpoint thường: refresh rồi thử lại. Ở login: báo sai thông tin |
+| 403 | Không có quyền / tài khoản bị khóa | Báo lỗi, không refresh |
+| 404 | Không tìm thấy | Báo resource không tồn tại |
+| 409 | Xung đột dữ liệu | Hiển thị theo `error.code` |
+| 422 | Lỗi nghiệp vụ chưa phân loại | Hiển thị `error.message` |
+| 500 | `Server.Error` | Báo lỗi hệ thống chung |
 
-```text
-response = await httpClient.request(...)
+## 10. Lưu trữ token phía FE
 
-if response.status == 401:
-    clearAccessToken()
-    redirectToLogin()
-    return
-
-body = parseJson(response)
-
-if body.success == true:
-    return body.data
-
-if body.error.details exists:
-    showFieldErrors(body.error.details)
-else:
-    showMessage(body.error.message)
-```
-
-HTTP client interceptor n�n:
-
-- T? ??ng g?n `Authorization` cho request protected.
-- Kh�ng g?n token cho `/api/Auth/login`.
-- X? l� `401` t?p trung ?? tr�nh m?i m�n h�nh t? redirect kh�c nhau.
-- C� fallback khi server tr? `401`/`403` kh�ng theo `ApiResponse`.
-
-## 7. C?u h�nh JWT li�n quan ??n FE
-
-API x�c th?c token d?a tr�n c�c c?u h�nh server-side:
-
-- `Issuer`: ph?i kh?p issuer trong token.
-- `Audience`: ph?i kh?p audience trong token.
-- `Secret`: ch? l?u ? server, kh�ng ??a v�o FE.
-- `DurationInMinutes`: th?i gian s?ng access token, ???c d�ng khi token ???c t?o.
-
-FE kh�ng c?n v� kh�ng ???c bi?t `Secret`. FE ch? n�n xem `accesstoken` l� opaque token v� g?i l?i nguy�n v?n.
-
-## 8. C�c ?i?m c?n th?ng nh?t tr??c khi FE production
-
-Implementation hi?n t?i c� c�c ?i?m FE c?n bi?t:
-
-1. Ch?a c� endpoint refresh/revoke token ???c expose, d� login tr? v? `refreshToken`.
-2. T�n property l� `accesstoken`; n?u mu?n contract chu?n h?n n�n ??i server th�nh `accessToken` v� c?p nh?t FE ??ng th?i.
-3. Response `401`/`403` t? middleware ch?a ch?c c� c�ng base response. N?u FE y�u c?u m?t contract tuy?t ??i th?ng nh?t, API c?n th�m custom JWT challenge/forbidden response.
-4. Login handler hi?n t?o access token sau khi t�m th?y user nh?ng ch?a th?y b??c ki?m tra password trong implementation hi?n t?i. C?n x? l� ? backend tr??c khi d�ng production; FE kh�ng ???c coi vi?c login tr? token l� b?ng ch?ng r?ng password ?� ???c verify ?�ng.
-5. Kh�ng l?u secret, password ho?c token th?t v�o source control, log v� t�i li?u tri?n khai.
+- Không lưu password. Không đưa `Secret` của JWT vào FE.
+- Coi `accesstoken` và `refreshToken` là chuỗi opaque, gửi lại nguyên văn.
+- Refresh token sống 7 ngày và có giá trị như mật khẩu tạm thời: hạn chế lưu ở nơi script bên thứ ba đọc được.

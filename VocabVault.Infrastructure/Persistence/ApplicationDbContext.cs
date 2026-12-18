@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using System.Linq.Expressions;
 using VocabVault.Domain.Aggregates.Auth;
 using VocabVault.Domain.Aggregates.User;
+using VocabVault.Domain.Aggregates.Vocabulary;
 using VocabVault.Domain.Common.Abstractions;
 using VocabVault.Domain.Common.ValueObjects;
 using VocabVault.Infrastructure.Persistence.Converters;
@@ -22,6 +23,14 @@ public class ApplicationDbContext : DbContext
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+    public DbSet<Word> Words => Set<Word>();
+    public DbSet<WordSense> WordSenses => Set<WordSense>();
+    public DbSet<WordExample> WordExamples => Set<WordExample>();
+    public DbSet<WordForm> WordForms => Set<WordForm>();
+    public DbSet<WordPronunciation> WordPronunciations => Set<WordPronunciation>();
+    public DbSet<WordRelation> WordRelations => Set<WordRelation>();
+    public DbSet<Topic> Topics => Set<Topic>();
+    public DbSet<WordTopic> WordTopics => Set<WordTopic>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

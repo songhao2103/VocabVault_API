@@ -2,10 +2,13 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using VocabVault.Application.Features.Authorization.Commands;
 using VocabVault_API.Abstractions;
+using VocabVault.Application.Common.Authorization;
+using VocabVault.Infrastructure.Authorization;
 
 namespace VocabVault.Api.Controllers;
 
 [Route("api/roles")]
+[HasPermission(PermissionCodes.Role.Manage)]
 public sealed class RolePermissionsController(IMediator mediator) : ApiController(mediator)
 {
     [HttpPost("{roleId:guid}/permissions/{permissionId:guid}")]

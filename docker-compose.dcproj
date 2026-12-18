@@ -36,6 +36,10 @@
     </None>
     <None Include="docker-compose.yml" />
     <None Include=".dockerignore" />
+    <None Include="docs\FE-AI-ASSISTANT-API.md" />
     <None Include="docs\FE-AUTH-API-RESPONSE.md" />
+    <None Include="docs\FE-PERMISSION-AI-API.md" />
+    <None Include="docs\FE-VOCABULARY-API.md" />
+    <None Include="docs\VOCAB_PERSONAL.md" />
   </ItemGroup>
 </Project>

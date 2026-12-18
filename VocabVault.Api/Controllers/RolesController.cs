@@ -3,9 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 using VocabVault.Application.Features.Authorization.Commands;
 using VocabVault.Application.Features.Authorization.Queries;
 using VocabVault_API.Abstractions;
+using VocabVault.Application.Common.Authorization;
+using VocabVault.Infrastructure.Authorization;
 
 namespace VocabVault.Api.Controllers;
 
+[HasPermission(PermissionCodes.Role.View)]
 public sealed class RolesController(IMediator mediator) : ApiController(mediator)
 {
     [HttpGet]
