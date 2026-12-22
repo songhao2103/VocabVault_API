@@ -15,6 +15,21 @@ public sealed record TranslateWordQuery(
     string? TargetLanguage,
     string? Context) : IRequest<Result<WordTranslationDto>>;
 
+/// <summary>Dịch một câu/đoạn văn.</summary>
+/// <param name="Domain">Lĩnh vực để AI chọn thuật ngữ (tùy chọn), ví dụ "Information Technology".</param>
+public sealed record TranslateTextQuery(
+    string Text,
+    string? SourceLanguage,
+    string? TargetLanguage,
+    string? Domain) : IRequest<Result<TextTranslationDto>>;
+
+/// <summary>
+/// Tra nhanh text người dùng bôi đen: text ngắn được tra trong sổ từ trước, không có mới gọi AI;
+/// câu dài thì dịch bằng AI. Luôn là chiều en → vi.
+/// </summary>
+/// <param name="Domain">Lĩnh vực ưu tiên khi chọn nghĩa; null thì dùng mặc định Công nghệ thông tin.</param>
+public sealed record QuickLookupQuery(string Text, string? Domain) : IRequest<Result<QuickLookupDto>>;
+
 public sealed record CheckWordQuery(string Text) : IRequest<Result<WordCheckDto>>;
 
 /// <param name="TargetWord">Từ vựng người dùng đang luyện (tùy chọn); AI kiểm tra từ này có được dùng đúng không.</param>

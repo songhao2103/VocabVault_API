@@ -23,6 +23,19 @@ public class AuthController : ApiController
     }
 
     /// <summary>
+    /// Đăng ký tài khoản bằng email + mật khẩu. Thành công trả về token như login.
+    /// </summary>
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Register(RegisterCommand command, CancellationToken cancellationToken)
+    {
+        command.IpAddress = ClientIp;
+        command.UserAgent = ClientUserAgent;
+        var result = await _mediator.Send(command, cancellationToken);
+        return FromResult(result);
+    }
+
+    /// <summary>
     /// Đổi refresh token lấy cặp access token + refresh token mới. Refresh token cũ bị thu hồi.
     /// </summary>
     [HttpPost("refresh")]

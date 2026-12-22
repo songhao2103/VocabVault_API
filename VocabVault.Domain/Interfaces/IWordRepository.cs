@@ -22,6 +22,13 @@ public interface IWordRepository : IRepository<Word>
     /// <summary>Bản read-only kèm Senses/Examples, Forms/Pronunciations và WordTopics.Topic.</summary>
     Task<Word?> GetOwnedDetailAsync(Guid wordId, Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Tìm Word (read-only, kèm Senses/Examples và Forms/Pronunciations) của userId khớp chính xác với từ cần tra:
+    /// Slug trùng <paramref name="slug"/>, hoặc có một WordForm có FormText trùng <paramref name="lowerText"/> (không phân biệt hoa thường).
+    /// Ưu tiên khớp theo Slug.
+    /// </summary>
+    Task<Word?> FindOwnedDetailByTextAsync(Guid userId, string slug, string lowerText, CancellationToken cancellationToken = default);
+
     Task<PagedList<Word>> GetPagedAsync(WordListFilter filter, CancellationToken cancellationToken = default);
 }
 

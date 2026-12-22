@@ -15,6 +15,19 @@ public sealed class AiAssistantController(IMediator mediator) : ApiController(me
     public async Task<IActionResult> TranslateWord(TranslateWordQuery query, CancellationToken cancellationToken)
         => FromResult(await _mediator.Send(query, cancellationToken));
 
+    [HttpPost("translate-text")]
+    public async Task<IActionResult> TranslateText(TranslateTextQuery query, CancellationToken cancellationToken)
+        => FromResult(await _mediator.Send(query, cancellationToken));
+
+    /// <summary>
+    /// Tra nhanh text bôi đen (app desktop). Từ/cụm từ ngắn: tra sổ từ trước, chưa có mới gọi AI.
+    /// Câu dài: dịch bằng AI, không lưu được vào sổ.
+    /// </summary>
+    [HttpPost("quick-lookup")]
+    [HasPermission(PermissionCodes.Vocabulary.View)]
+    public async Task<IActionResult> QuickLookup(QuickLookupQuery query, CancellationToken cancellationToken)
+        => FromResult(await _mediator.Send(query, cancellationToken));
+
     [HttpPost("check-word")]
     public async Task<IActionResult> CheckWord(CheckWordQuery query, CancellationToken cancellationToken)
         => FromResult(await _mediator.Send(query, cancellationToken));

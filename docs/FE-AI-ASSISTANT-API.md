@@ -1,12 +1,14 @@
 # Tài liệu tích hợp FE: AI Assistant API
 
-Các API dùng AI (Google Gemini) để dịch từ, kiểm tra từ/câu và hỗ trợ soạn sổ từ vựng. Server gọi AI; FE **không** gọi Gemini trực tiếp và không cần API key. Các API không ghi DB.
+Các API dùng AI (Google Gemini) để dịch từ, kiểm tra từ/câu và hỗ trợ soạn sổ từ vựng. Server gọi AI; FE **không** gọi Gemini trực tiếp và không cần API key. Các API không ghi DB (`quick-lookup` chỉ đọc sổ từ).
 
-Tất cả yêu cầu đăng nhập và permission `AiAssistant.Use`. Cách lấy permission của người dùng: `docs/FE-PERMISSION-API.md`.
+Tất cả yêu cầu đăng nhập và permission `AiAssistant.Use`; riêng `quick-lookup` cần thêm `Vocabulary.View`. Cách lấy permission của người dùng: `docs/FE-PERMISSION-API.md`.
 
 | Method | Endpoint | Mục đích |
 |---|---|---|
 | POST | `/api/ai/translate-word` | Dịch một từ/cụm từ như từ điển |
+| POST | `/api/ai/translate-text` | Dịch một câu/đoạn văn |
+| POST | `/api/ai/quick-lookup` | Tra nhanh text bôi đen (app desktop): tra sổ từ trước, chưa có mới gọi AI |
 | POST | `/api/ai/check-word` | Kiểm tra chính tả một từ tiếng Anh |
 | POST | `/api/ai/check-sentence` | Chấm câu tiếng Anh người học viết |
 | POST | `/api/ai/check-sense` | Kiểm tra từ loại, nghĩa tiếng Việt, định nghĩa tiếng Anh của một nghĩa |
@@ -606,6 +608,100 @@ Response `200` (`data`):
 | `isOffTopic` | boolean | `true` khi câu hỏi không liên quan tới học tiếng Anh; khi đó `answer` là lời từ chối lịch sự |
 
 Lỗi validation của `context` có key dạng `Context.VietnameseMeaning`.
+
+### 3.9. Dịch câu / đoạn văn — `POST /api/ai/translate-text`
+
+| Field | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `text` | string | Có | 1–1000 ký tự |
+| `sourceLanguage` | string | Không | `en` hoặc `vi`, mặc định `en` |
+| `targetLanguage` | string | Không | `en` hoặc `vi`, mặc định `vi`; phải khác `sourceLanguage` |
+| `domain` | string | Không | Lĩnh vực để AI dùng đúng thuật ngữ (ví dụ `Công nghệ thông tin`), tối đa 100 ký tự |
+
+```json
+{ "text": "The build failed because a dependency was missing.", "domain": "Công nghệ thông tin" }
+```
+
+Response `200` (`data`):
+
+```json
+{
+  "text": "The build failed because a dependency was missing.",
+  "translation": "Bản build bị lỗi vì thiếu một dependency (thư viện phụ thuộc).",
+  "sourceLanguage": "en",
+  "targetLanguage": "vi",
+  "note": "\"build\" ở đây là quá trình biên dịch/đóng gói mã nguồn."
+}
+```
+
+| Field | Kiểu | Mô tả |
+|---|---|---|
+| `text` | string | Nội dung gốc (đã trim) |
+| `translation` | string | Bản dịch; giữ nguyên code, lệnh, đường dẫn, URL, tên sản phẩm |
+| `note` | string \| null | Giải thích thuật ngữ / thành ngữ khó, bằng tiếng Việt |
+
+### 3.10. Tra nhanh text bôi đen — `POST /api/ai/quick-lookup`
+
+Dùng cho app desktop (bôi đen text ở ứng dụng bất kỳ rồi nhấn phím tắt). Luôn dịch chiều `en` → `vi`.
+Cần permission `AiAssistant.Use` **và** `Vocabulary.View`.
+
+| Field | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `text` | string | Có | 1–1000 ký tự |
+| `domain` | string | Không | Lĩnh vực ưu tiên khi chọn nghĩa, tối đa 100 ký tự; mặc định Công nghệ thông tin |
+
+Cách server xử lý:
+
+1. Gộp khoảng trắng; bỏ dấu câu, ngoặc, dấu nháy ở hai đầu.
+2. Nếu còn **tối đa 5 từ và tối đa 100 ký tự** thì coi là từ/cụm từ (`kind = "Word"`):
+   - Tìm trong sổ từ của người dùng: `slug` trùng, hoặc một dạng từ (`WordForm.formText`) trùng, không phân biệt hoa thường
+     (bôi đen `running` sẽ khớp từ `run` nếu `run` đã lưu dạng `running`).
+   - Có thì trả dữ liệu trong sổ (`source = "Vault"`), **không gọi AI**.
+   - Không có thì gọi AI (như `translate-word`, kèm `domain`). Nếu AI đưa từ về dạng gốc (`running` → `run`) và dạng gốc đã có trong sổ
+     thì trả bản trong sổ.
+3. Dài hơn thì coi là câu (`kind = "Text"`): dịch bằng AI như `translate-text`; không lưu được vào sổ.
+
+```json
+{ "text": "deploy" }
+```
+
+Response `200` (`data`):
+
+```json
+{
+  "kind": "Word",
+  "source": "Ai",
+  "wordId": null,
+  "canSave": true,
+  "word": {
+    "text": "deploy",
+    "sourceLanguage": "en",
+    "targetLanguage": "vi",
+    "pronunciations": [ { "accent": "US", "ipa": "/dɪˈplɔɪ/" } ],
+    "senses": [
+      {
+        "partOfSpeech": "Verb",
+        "meaning": "triển khai (phần mềm)",
+        "definition": "to install and start running software on a server",
+        "examples": [ { "source": "We deploy every Friday.", "translation": "Chúng tôi triển khai vào mỗi thứ Sáu." } ]
+      }
+    ],
+    "note": null
+  },
+  "translation": null
+}
+```
+
+| Field | Kiểu | Mô tả |
+|---|---|---|
+| `kind` | string | `Word` (từ/cụm từ, lưu được) hoặc `Text` (câu/đoạn, chỉ dịch) |
+| `source` | string | `Vault` (lấy từ sổ từ) hoặc `Ai` (AI vừa dịch) |
+| `wordId` | guid \| null | Id từ trong sổ khi `source = "Vault"` |
+| `canSave` | boolean | `true` khi `kind = "Word"` và từ chưa có trong sổ |
+| `word` | object \| null | Cùng cấu trúc `data` của `translate-word` (mục 3.1); có khi `kind = "Word"` |
+| `translation` | object \| null | Cùng cấu trúc `data` của `translate-text` (mục 3.9); có khi `kind = "Text"` |
+
+Lưu từ: map `word` sang `POST /api/words` như mục 2.4. Nếu trả `409 Word.Duplicate` thì coi như từ đã có trong sổ.
 
 ## 4. Mã lỗi và cách xử lý
 

@@ -16,6 +16,10 @@ internal static class AiAssistantLimits
     public const int MaxFieldValueLength = 1000;
     public const int MaxPartOfSpeechLength = 50;
     public const int MaxAnswerLength = 1000;
+    public const int MaxDomainLength = 100;
+
+    /// <summary>Tra nhanh: text tối đa chừng này từ (và không quá MaxWordLength ký tự) được coi là từ/cụm từ.</summary>
+    public const int QuickLookupMaxWords = 5;
 }
 
 /// <summary>Danh mục giá trị cố định trong kết quả AI; server chuẩn hóa về đúng chữ hoa/thường.</summary>
@@ -107,10 +111,12 @@ internal static class AiAssistantPrompts
           definition: short English definition, or null.
           examples: 1-2 natural example sentences; source is in the source language, translation is in the target language.
         - If a context sentence is provided, put the sense that fits the context first.
+        - If a domain is provided, put the senses used in that domain first and use its standard terminology.
         - note: usage notes (register, collocations, common mistakes) in Vietnamese, or null.
         """;
 
-    public static string TranslateWordUser(string text, string sourceLanguage, string targetLanguage, string? context) =>
+    public static string TranslateWordUser(
+        string text, string sourceLanguage, string targetLanguage, string? context, string? domain = null) =>
         ToJson(new
         {
             text,
@@ -118,7 +124,32 @@ internal static class AiAssistantPrompts
             sourceLanguageName = AiLanguages.DisplayName(sourceLanguage),
             targetLanguage,
             targetLanguageName = AiLanguages.DisplayName(targetLanguage),
-            context
+            context,
+            domain
+        });
+
+    public static string TranslateTextSystem() => $"""
+        {CommonRules}
+        Task: translate a sentence or a passage.
+        Field rules:
+        - text: echo the input text unchanged.
+        - translation: a faithful, natural translation in the target language. Keep code, identifiers, commands,
+          file paths, URLs and product names unchanged.
+        - If a domain is provided, use the standard terminology of that domain (a well-known technical term
+          may be kept in English, optionally followed by its Vietnamese meaning in parentheses).
+        - sourceLanguage / targetLanguage: echo the language codes from the input.
+        - note: short Vietnamese explanation of difficult terms or idioms in the text, or null.
+        """;
+
+    public static string TranslateTextUser(string text, string sourceLanguage, string targetLanguage, string? domain) =>
+        ToJson(new
+        {
+            text,
+            sourceLanguage,
+            sourceLanguageName = AiLanguages.DisplayName(sourceLanguage),
+            targetLanguage,
+            targetLanguageName = AiLanguages.DisplayName(targetLanguage),
+            domain
         });
 
     public static string CheckWordSystem() => $"""

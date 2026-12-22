@@ -1,9 +1,10 @@
 # Tài liệu tích hợp FE: Authentication và Base API Response
 
-Tài liệu mô tả các endpoint xác thực (đăng nhập, làm mới token, đăng xuất) và format response chung của toàn bộ API.
+Tài liệu mô tả các endpoint xác thực (đăng ký, đăng nhập, làm mới token, đăng xuất) và format response chung của toàn bộ API.
 
 | Method | Endpoint | Mục đích | Cần access token |
 |---|---|---|---|
+| POST | `/api/Auth/register` | Đăng ký tài khoản, nhận access token + refresh token như login | Không |
 | POST | `/api/Auth/login` | Đăng nhập, nhận access token + refresh token | Không |
 | POST | `/api/Auth/refresh` | Đổi refresh token lấy cặp token mới | Không |
 | POST | `/api/Auth/logout` | Thu hồi refresh token | Không |
@@ -72,7 +73,80 @@ FE rẽ nhánh theo `error.code`, không theo `error.message` vì message có th
 
 Ngoại lệ duy nhất: body JSON sai cú pháp (không parse được) sẽ bị ASP.NET Core trả `400` dạng `ProblemDetails`, không có `success`/`error`. FE cần fallback theo HTTP status nếu không đọc được `error`.
 
-## 3. Đăng nhập
+## 3. Đăng ký
+
+```http
+POST /api/Auth/register
+```
+
+Không cần header `Authorization`. Đăng ký thành công thì user được đăng nhập luôn: response giống hệt login, FE lưu token như sau khi login.
+
+### Request
+
+```json
+{
+  "email": "user@example.com",
+  "password": "your-password",
+  "confirmPassword": "your-password"
+}
+```
+
+Validation:
+
+- `email`: bắt buộc, đúng định dạng email, tối đa 255 ký tự.
+- `password`: bắt buộc, tối thiểu 8 ký tự.
+- `confirmPassword`: bắt buộc, phải trùng với `password`.
+
+### Response thành công: `200 OK`
+
+`data` có cùng cấu trúc với response đăng nhập (mục 4): `accesstoken`, `refreshToken`, `userInfo`. Tài khoản mới có `userName`, `phoneNumber`, `avatar` là `null`, `isLocked` là `false`, và được gán role mặc định `User`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "accesstoken": "<jwt-access-token>",
+    "refreshToken": "<refresh-token>",
+    "userInfo": {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "email": { "value": "user@example.com" },
+      "phoneNumber": null,
+      "userName": null,
+      "avatar": null,
+      "isLocked": false
+    }
+  },
+  "error": null,
+  "statusCode": 200
+}
+```
+
+### Lỗi
+
+| HTTP | `error.code` | Khi nào |
+|---:|---|---|
+| 400 | `Validation.Failed` | Email sai định dạng, mật khẩu quá ngắn, hoặc nhập lại mật khẩu không khớp (xem `error.details`) |
+| 400 | `Auth.InvalidEmail` | Email qua được validation nhưng không hợp lệ theo quy tắc của hệ thống (hiếm gặp) |
+| 409 | `Auth.EmailAlreadyExists` | Email đã được đăng ký |
+
+Ví dụ khi nhập lại mật khẩu không khớp:
+
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "Validation.Failed",
+    "message": "Dữ liệu không hợp lệ",
+    "details": {
+      "ConfirmPassword": ["Mật khẩu nhập lại không khớp."]
+    }
+  },
+  "statusCode": 400
+}
+```
+
+## 4. Đăng nhập
 
 ```http
 POST /api/Auth/login
@@ -127,7 +201,7 @@ Lưu ý:
 | 401 | `Auth.InvalidCredentials` | Sai email hoặc sai mật khẩu (API cố ý không phân biệt hai trường hợp) |
 | 403 | `Auth.UserLocked` | Tài khoản bị khóa |
 
-## 4. Làm mới token
+## 5. Làm mới token
 
 ```http
 POST /api/Auth/refresh
@@ -159,7 +233,7 @@ Không cần header `Authorization`, vì endpoint này thường được gọi 
 
 **Quan trọng: refresh token chỉ dùng được một lần (rotation).** Sau mỗi lần refresh thành công, refresh token cũ bị thu hồi. FE phải lưu đè **cả hai** token mới.
 
-Nếu một refresh token đã bị đổi rồi mà vẫn được gửi lên lần nữa, server coi là token bị đánh cắp và **thu hồi toàn bộ phiên đăng nhập của user** trên mọi thiết bị. Vì vậy FE không được gọi refresh song song bằng cùng một token (xem mục 7).
+Nếu một refresh token đã bị đổi rồi mà vẫn được gửi lên lần nữa, server coi là token bị đánh cắp và **thu hồi toàn bộ phiên đăng nhập của user** trên mọi thiết bị. Vì vậy FE không được gọi refresh song song bằng cùng một token (xem mục 8).
 
 ### Lỗi
 
@@ -169,7 +243,7 @@ Nếu một refresh token đã bị đổi rồi mà vẫn được gửi lên l
 | 401 | `Auth.InvalidRefreshToken` | Token không tồn tại, hết hạn, đã bị thu hồi hoặc bị dùng lại | Xóa token, chuyển về trang login |
 | 403 | `Auth.UserLocked` | Tài khoản bị khóa sau khi đăng nhập | Xóa token, báo tài khoản bị khóa |
 
-## 5. Đăng xuất
+## 6. Đăng xuất
 
 ```http
 POST /api/Auth/logout
@@ -202,11 +276,11 @@ Sau khi gọi, FE xóa cả access token và refresh token ở local. Kể cả 
 
 Lưu ý: access token là JWT nên **không thu hồi được**; nó vẫn dùng được tới khi hết hạn. Logout chỉ chặn việc lấy access token mới.
 
-## 6. Lỗi xác thực và phân quyền ở các endpoint khác
+## 7. Lỗi xác thực và phân quyền ở các endpoint khác
 
 | HTTP | `error.code` | Ý nghĩa | FE xử lý |
 |---:|---|---|---|
-| 401 | `Auth.Unauthenticated` | Thiếu access token, token sai, hoặc **token hết hạn** | Gọi `/api/Auth/refresh` rồi gửi lại request (mục 7) |
+| 401 | `Auth.Unauthenticated` | Thiếu access token, token sai, hoặc **token hết hạn** | Gọi `/api/Auth/refresh` rồi gửi lại request (mục 8) |
 | 403 | `Auth.Forbidden` | Token hợp lệ nhưng không có quyền | Báo không có quyền. **Không** refresh, không logout |
 
 Ví dụ 401 khi access token hết hạn:
@@ -248,9 +322,9 @@ Thời gian sống:
 | Access token | Theo cấu hình `JwtSettings:DurationInMinutes` (dev hiện là 10 phút). Server cho phép trễ thêm tối đa 5 phút (clock skew) |
 | Refresh token | 7 ngày kể từ lần login hoặc refresh gần nhất |
 
-## 7. Luồng xử lý gợi ý cho HTTP interceptor
+## 8. Luồng xử lý gợi ý cho HTTP interceptor
 
-1. Gắn `Authorization: Bearer <accesstoken>` cho mọi request, trừ `/api/Auth/login`, `/api/Auth/refresh`, `/api/Auth/logout`.
+1. Gắn `Authorization: Bearer <accesstoken>` cho mọi request, trừ `/api/Auth/register`, `/api/Auth/login`, `/api/Auth/refresh`, `/api/Auth/logout`.
 2. Gặp `401` ở endpoint thường:
    - Nếu đang có một request refresh chạy, **chờ nó** thay vì gọi refresh mới.
    - Nếu chưa, gọi `POST /api/Auth/refresh` với refresh token đang lưu.
@@ -289,7 +363,7 @@ async function refreshTokens(): Promise<boolean> {
 
 Nếu app mở nhiều tab, cần đồng bộ việc refresh giữa các tab (ví dụ dùng `BroadcastChannel` hoặc Web Locks API). Nếu không, hai tab có thể cùng gửi một refresh token và làm toàn bộ phiên bị thu hồi.
 
-## 8. Validation response
+## 9. Validation response
 
 HTTP `400`:
 
@@ -309,9 +383,9 @@ HTTP `400`:
 }
 ```
 
-Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `Password`, `RefreshToken`). FE nên map không phân biệt hoa thường.
+Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `Password`, `ConfirmPassword`, `RefreshToken`). FE nên map không phân biệt hoa thường.
 
-## 9. Bảng HTTP status tổng hợp
+## 10. Bảng HTTP status tổng hợp
 
 | HTTP | Nguồn | FE xử lý |
 |---:|---|---|
@@ -320,11 +394,11 @@ Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `Pas
 | 401 | Chưa xác thực / token hết hạn / sai thông tin đăng nhập | Ở endpoint thường: refresh rồi thử lại. Ở login: báo sai thông tin |
 | 403 | Không có quyền / tài khoản bị khóa | Báo lỗi, không refresh |
 | 404 | Không tìm thấy | Báo resource không tồn tại |
-| 409 | Xung đột dữ liệu | Hiển thị theo `error.code` |
+| 409 | Xung đột dữ liệu (ví dụ email đã đăng ký) | Hiển thị theo `error.code` |
 | 422 | Lỗi nghiệp vụ chưa phân loại | Hiển thị `error.message` |
 | 500 | `Server.Error` | Báo lỗi hệ thống chung |
 
-## 10. Lưu trữ token phía FE
+## 11. Lưu trữ token phía FE
 
 - Không lưu password. Không đưa `Secret` của JWT vào FE.
 - Coi `accesstoken` và `refreshToken` là chuỗi opaque, gửi lại nguyên văn.

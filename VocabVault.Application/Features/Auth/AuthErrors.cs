@@ -18,4 +18,10 @@ internal static class AuthErrors
 
     public static readonly Error InvalidRefreshToken =
         new("Auth.InvalidRefreshToken", "Refresh token không hợp lệ hoặc đã hết hạn.", ErrorType.Unauthorized);
+
+    public static readonly Error InvalidEmail =
+        new("Auth.InvalidEmail", "Email không đúng định dạng.", ErrorType.Validation);
+
+    public static readonly Error EmailAlreadyExists =
+        new("Auth.EmailAlreadyExists", "Email đã được sử dụng.", ErrorType.Conflict);
 }

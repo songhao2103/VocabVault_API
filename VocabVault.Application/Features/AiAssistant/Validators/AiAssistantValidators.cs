@@ -36,6 +36,49 @@ public sealed class TranslateWordQueryValidator : AbstractValidator<TranslateWor
     }
 }
 
+public sealed class TranslateTextQueryValidator : AbstractValidator<TranslateTextQuery>
+{
+    public TranslateTextQueryValidator()
+    {
+        RuleFor(x => x.Text)
+            .NotEmpty().WithMessage("Đoạn văn cần dịch không được để trống.")
+            .MaximumLength(AiAssistantLimits.MaxSentenceLength)
+            .WithMessage($"Đoạn văn cần dịch tối đa {AiAssistantLimits.MaxSentenceLength} ký tự.");
+
+        RuleFor(x => x.SourceLanguage)
+            .Must(x => x is null || AiLanguages.IsSupported(x))
+            .WithMessage($"SourceLanguage chỉ nhận: {string.Join(", ", AiLanguages.All)}.");
+
+        RuleFor(x => x.TargetLanguage)
+            .Must(x => x is null || AiLanguages.IsSupported(x))
+            .WithMessage($"TargetLanguage chỉ nhận: {string.Join(", ", AiLanguages.All)}.");
+
+        RuleFor(x => x)
+            .Must(x => AiLanguages.ResolveSource(x.SourceLanguage) != AiLanguages.ResolveTarget(x.TargetLanguage))
+            .WithName(nameof(TranslateTextQuery.TargetLanguage))
+            .WithMessage("SourceLanguage và TargetLanguage phải khác nhau.");
+
+        RuleFor(x => x.Domain)
+            .MaximumLength(AiAssistantLimits.MaxDomainLength)
+            .WithMessage($"Lĩnh vực tối đa {AiAssistantLimits.MaxDomainLength} ký tự.");
+    }
+}
+
+public sealed class QuickLookupQueryValidator : AbstractValidator<QuickLookupQuery>
+{
+    public QuickLookupQueryValidator()
+    {
+        RuleFor(x => x.Text)
+            .NotEmpty().WithMessage("Nội dung cần tra không được để trống.")
+            .MaximumLength(AiAssistantLimits.MaxSentenceLength)
+            .WithMessage($"Nội dung cần tra tối đa {AiAssistantLimits.MaxSentenceLength} ký tự.");
+
+        RuleFor(x => x.Domain)
+            .MaximumLength(AiAssistantLimits.MaxDomainLength)
+            .WithMessage($"Lĩnh vực tối đa {AiAssistantLimits.MaxDomainLength} ký tự.");
+    }
+}
+
 public sealed class CheckWordQueryValidator : AbstractValidator<CheckWordQuery>
 {
     public CheckWordQueryValidator()

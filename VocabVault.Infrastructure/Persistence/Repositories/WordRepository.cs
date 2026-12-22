@@ -34,6 +34,14 @@ public class WordRepository : BaseRepository<Word>, IWordRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == wordId, cancellationToken);
 
+    public Task<Word?> FindOwnedDetailByTextAsync(Guid userId, string slug, string lowerText, CancellationToken cancellationToken = default)
+        => AggregateQuery(userId)
+            .AsNoTracking()
+            .Where(x => x.Slug == slug || x.Forms.Any(f => f.FormText.ToLower() == lowerText))
+            .OrderBy(x => x.Slug == slug ? 0 : 1)
+            .ThenBy(x => x.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<PagedList<Word>> GetPagedAsync(WordListFilter filter, CancellationToken cancellationToken = default)
     {
         var query = _dbSet.Where(x => x.UserId == filter.UserId);

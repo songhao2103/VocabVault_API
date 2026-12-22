@@ -72,3 +72,28 @@ public sealed record SuggestedWordFormDto(
     IReadOnlyList<WordTranslationPronunciationDto> Pronunciations);
 
 public sealed record AiAnswerDto(string Answer, string? SuggestedValue, bool IsOffTopic);
+
+/// <summary>Bản dịch một câu/đoạn văn (không lưu được vào sổ từ).</summary>
+public sealed record TextTranslationDto(
+    string Text,
+    string Translation,
+    string SourceLanguage,
+    string TargetLanguage,
+    string? Note);
+
+// ---- Tra nhanh (app desktop: bôi đen text + phím tắt) ----
+// QuickLookupDto không phải schema AI: server tự dựng từ sổ từ hoặc từ kết quả AI.
+
+/// <param name="Kind">"Word": từ/cụm từ ngắn, lưu được vào sổ. "Text": câu/đoạn dài, chỉ dịch.</param>
+/// <param name="Source">"Vault": lấy từ sổ từ của người dùng. "Ai": AI vừa dịch.</param>
+/// <param name="WordId">Id từ trong sổ khi Source = "Vault", ngược lại null.</param>
+/// <param name="CanSave">true khi Kind = "Word" và từ chưa có trong sổ.</param>
+/// <param name="Word">Kết quả khi Kind = "Word".</param>
+/// <param name="Translation">Kết quả khi Kind = "Text".</param>
+public sealed record QuickLookupDto(
+    string Kind,
+    string Source,
+    Guid? WordId,
+    bool CanSave,
+    WordTranslationDto? Word,
+    TextTranslationDto? Translation);

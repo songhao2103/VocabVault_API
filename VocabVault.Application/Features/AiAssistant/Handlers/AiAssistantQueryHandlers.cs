@@ -12,39 +12,9 @@ namespace VocabVault.Application.Features.AiAssistant.Handlers;
 internal sealed class TranslateWordHandler(IAiTextGenerator ai)
     : IRequestHandler<TranslateWordQuery, Result<WordTranslationDto>>
 {
-    public async Task<Result<WordTranslationDto>> Handle(TranslateWordQuery request, CancellationToken cancellationToken)
-    {
-        var source = AiLanguages.ResolveSource(request.SourceLanguage);
-        var target = AiLanguages.ResolveTarget(request.TargetLanguage);
-
-        var result = await ai.GenerateJsonAsync<WordTranslationDto>(
-            new AiPrompt(
-                AiAssistantPrompts.TranslateWordSystem(),
-                AiAssistantPrompts.TranslateWordUser(request.Text.Trim(), source, target, request.Context?.Trim())),
-            cancellationToken);
-        if (result.IsFailure) return result.Error!;
-
-        var value = result.Value;
-        return value with
-        {
-            Text = string.IsNullOrWhiteSpace(value.Text) ? request.Text.Trim() : value.Text.Trim(),
-            SourceLanguage = source,
-            TargetLanguage = target,
-            Pronunciations = (value.Pronunciations ?? [])
-                .Where(x => !string.IsNullOrWhiteSpace(x?.Ipa))
-                .Select(x => x with { Accent = AccentType.Normalize(x.Accent) ?? x.Accent, Ipa = x.Ipa.Trim() })
-                .ToArray(),
-            Senses = (value.Senses ?? [])
-                .Where(x => x is not null && !string.IsNullOrWhiteSpace(x.Meaning))
-                .Select(x => x with
-                {
-                    // Chuẩn hóa về danh mục của sổ từ vựng để FE có thể lưu trực tiếp; giữ nguyên nếu AI trả giá trị lạ.
-                    PartOfSpeech = PartOfSpeech.Normalize(x.PartOfSpeech) ?? x.PartOfSpeech,
-                    Examples = (x.Examples ?? []).Where(e => e is not null && !string.IsNullOrWhiteSpace(e.Source)).ToArray()
-                })
-                .ToArray()
-        };
-    }
+    public Task<Result<WordTranslationDto>> Handle(TranslateWordQuery request, CancellationToken cancellationToken)
+        => AiTranslations.TranslateWordAsync(
+            ai, request.Text, request.SourceLanguage, request.TargetLanguage, request.Context, domain: null, cancellationToken);
 }
 
 internal sealed class CheckWordHandler(IAiTextGenerator ai)
