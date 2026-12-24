@@ -44,6 +44,9 @@ appsettings.*.Local.json
 *.log
 logs/
 
+# Downloaded pronunciation audio
+VocabVault.Api/media/
+
 # OS generated
 .DS_Store
 Thumbs.db

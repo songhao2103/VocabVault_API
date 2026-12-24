@@ -6,6 +6,7 @@ using Serilog;
 using VocabVault.Application.Interfaces;
 using VocabVault.Domain.Interfaces;
 using VocabVault.Infrastructure.Ai;
+using VocabVault.Infrastructure.Audio;
 using VocabVault.Infrastructure.Authentication;
 using VocabVault.Infrastructure.Authorization;
 using VocabVault.Infrastructure.Persistence;
@@ -43,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<AuthorizationSeeder>();
         services.AddJwtAuthentication(configuration);
         services.AddAiServices(configuration);
+        services.AddPronunciationAudio(configuration);
 
         RegisterRepositories(services);
         AddLoggingInfrastructure(configuration);

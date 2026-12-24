@@ -28,7 +28,8 @@ internal sealed class AddWordFormHandler(IWordRepository words, IUnitOfWork unit
     }
 }
 
-internal sealed class UpdateWordFormHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class UpdateWordFormHandler(
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
     : IRequestHandler<UpdateWordFormCommand, Result<WordFormDto>>
 {
     public async Task<Result<WordFormDto>> Handle(UpdateWordFormCommand request, CancellationToken cancellationToken)
@@ -43,7 +44,7 @@ internal sealed class UpdateWordFormHandler(IWordRepository words, IUnitOfWork u
 
         word.UpdateForm(form.Id, request.FormType, request.FormText, request.Note);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return VocabularyMappings.ToDto(form);
+        return (await audio.WithSharedAudioAsync([VocabularyMappings.ToDto(form)], cancellationToken)).Single();
     }
 }
 
@@ -66,7 +67,8 @@ internal sealed class DeleteWordFormHandler(IWordRepository words, IUnitOfWork u
     }
 }
 
-internal sealed class AddWordPronunciationHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class AddWordPronunciationHandler(
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
     : IRequestHandler<AddWordPronunciationCommand, Result<WordPronunciationDto>>
 {
     public async Task<Result<WordPronunciationDto>> Handle(AddWordPronunciationCommand request, CancellationToken cancellationToken)
@@ -77,14 +79,16 @@ internal sealed class AddWordPronunciationHandler(IWordRepository words, IUnitOf
         var form = word?.FindForm(request.FormId);
         if (form is null) return VocabularyErrors.FormNotFound;
 
-        var pronunciation = form.AddPronunciation(request.Accent, request.Ipa, request.AudioUrl, request.AudioSource);
+        var (audioUrl, audioSource) = audio.DiscardSharedAudio(request.AudioUrl, request.AudioSource);
+        var pronunciation = form.AddPronunciation(request.Accent, request.Ipa, audioUrl, audioSource);
         await unitOfWork.Repository<WordPronunciation>().AddAsync(pronunciation, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return VocabularyMappings.ToDto(pronunciation);
+        return await audio.WithSharedAudioAsync(VocabularyMappings.ToDto(pronunciation), form.FormText, cancellationToken);
     }
 }
 
-internal sealed class UpdateWordPronunciationHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class UpdateWordPronunciationHandler(
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
     : IRequestHandler<UpdateWordPronunciationCommand, Result<WordPronunciationDto>>
 {
     public async Task<Result<WordPronunciationDto>> Handle(UpdateWordPronunciationCommand request, CancellationToken cancellationToken)
@@ -92,12 +96,14 @@ internal sealed class UpdateWordPronunciationHandler(IWordRepository words, IUni
         if (currentUser.GetCurrentUserId() is not { } userId) return VocabularyErrors.Unauthenticated;
 
         var word = await words.GetOwnedAggregateByPronunciationIdAsync(request.PronunciationId, userId, cancellationToken);
-        var pronunciation = word?.FindFormByPronunciationId(request.PronunciationId)?.FindPronunciation(request.PronunciationId);
-        if (pronunciation is null) return VocabularyErrors.PronunciationNotFound;
+        var form = word?.FindFormByPronunciationId(request.PronunciationId);
+        var pronunciation = form?.FindPronunciation(request.PronunciationId);
+        if (form is null || pronunciation is null) return VocabularyErrors.PronunciationNotFound;
 
-        pronunciation.Update(request.Accent, request.Ipa, request.AudioUrl, request.AudioSource);
+        var (audioUrl, audioSource) = audio.DiscardSharedAudio(request.AudioUrl, request.AudioSource);
+        pronunciation.Update(request.Accent, request.Ipa, audioUrl, audioSource);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return VocabularyMappings.ToDto(pronunciation);
+        return await audio.WithSharedAudioAsync(VocabularyMappings.ToDto(pronunciation), form.FormText, cancellationToken);
     }
 }
 

@@ -111,6 +111,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+app.UsePronunciationAudioFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 

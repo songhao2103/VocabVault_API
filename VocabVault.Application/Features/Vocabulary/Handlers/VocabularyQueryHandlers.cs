@@ -31,13 +31,14 @@ internal sealed class GetWordsHandler(IWordRepository words, ICurrentUserService
     }
 }
 
-internal sealed class GetWordByIdHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class GetWordByIdHandler(
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
     : IRequestHandler<GetWordByIdQuery, Result<WordDetailDto>>
 {
     public async Task<Result<WordDetailDto>> Handle(GetWordByIdQuery request, CancellationToken cancellationToken)
     {
         if (currentUser.GetCurrentUserId() is not { } userId) return VocabularyErrors.Unauthenticated;
-        return await WordDetailLoader.LoadAsync(words, unitOfWork, request.WordId, userId, cancellationToken);
+        return await WordDetailLoader.LoadAsync(words, unitOfWork, audio, request.WordId, userId, cancellationToken);
     }
 }
 

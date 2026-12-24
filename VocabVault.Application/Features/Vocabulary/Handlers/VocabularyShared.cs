@@ -1,4 +1,5 @@
 using VocabVault.Application.Features.Vocabulary.Dtos;
+using VocabVault.Application.Interfaces;
 using VocabVault.Domain.Aggregates.Vocabulary;
 using VocabVault.Domain.Common.Results;
 using VocabVault.Domain.Interfaces;
@@ -83,6 +84,7 @@ internal static class WordDetailLoader
     public static async Task<Result<WordDetailDto>> LoadAsync(
         IWordRepository words,
         IUnitOfWork unitOfWork,
+        IPronunciationAudioLookup audio,
         Guid wordId,
         Guid userId,
         CancellationToken cancellationToken)
@@ -112,6 +114,7 @@ internal static class WordDetailLoader
             .Select(x => VocabularyMappings.ToDto(x, wordId, relatedWords[x.GetOtherWordId(wordId)]))
             .ToArray();
 
-        return VocabularyMappings.ToDetailDto(word, topics, relationDtos);
+        var detail = VocabularyMappings.ToDetailDto(word, topics, relationDtos);
+        return detail with { Forms = await audio.WithSharedAudioAsync(detail.Forms, cancellationToken) };
     }
 }

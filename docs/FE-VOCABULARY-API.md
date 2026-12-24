@@ -279,6 +279,14 @@ export interface WordPronunciation {
   ipa: string;
   audioUrl: string | null;
   audioSource: AudioSource | null;
+  audioAttribution: AudioAttribution | null; // khác null khi audio do hệ thống tải về
+}
+
+export interface AudioAttribution {
+  author: string | null;
+  license: string;          // ví dụ "CC BY-SA 3.0"
+  licenseUrl: string | null;
+  sourceUrl: string;        // trang gốc trên Wikimedia Commons
 }
 
 export interface WordRelation {
@@ -706,7 +714,9 @@ POST /api/word-forms/{formId}/pronunciations
 | `audioUrl` | Không | URL tuyệt đối `http`/`https`, tối đa 1000 |
 | `audioSource` | Không | Giá trị ở mục 3.5 |
 
-Một dạng từ có thể có nhiều phát âm (ví dụ cả `US` và `UK`). Server **không** upload hay sinh file âm thanh; `audioUrl` là đường dẫn có sẵn do FE/người dùng cung cấp.
+Một dạng từ có thể có nhiều phát âm (ví dụ cả `US` và `UK`). `audioUrl` là link riêng do người dùng cung cấp; để `null` thì server tự tìm audio.
+
+**Audio tự động:** với phát âm có `audioUrl` là `null`, server tìm và tải MP3 ở chế độ nền theo cặp (`formText`, `accent`), nên response lúc vừa tạo thường vẫn là `null`; gọi lại 5.3 sau đó để lấy link. Khi có audio, server trả `audioUrl` của hệ thống, `audioSource: "ExternalApi"` và `audioAttribution`. Nhiều từ, cụm từ và các từ có nhiều cách đọc (`read`, `record`...) sẽ không có audio. FE có thể gửi lại nguyên `audioUrl` của hệ thống khi sửa phát âm; server không lưu nó thành link riêng.
 
 Response: `WordPronunciation`. Lỗi: `404 WordForm.NotFound`, `400`.
 
@@ -852,4 +862,6 @@ Dùng một form lớn gồm nghĩa/ví dụ/dạng từ/phát âm/chủ đề, 
 
 ### 7.5. Phát âm
 
-Nếu `audioUrl` có giá trị, hiển thị nút phát âm (`new Audio(audioUrl).play()`). Nếu không, chỉ hiển thị `ipa`. Hiển thị phát âm theo từng form, nhóm theo `accent`.
+Nếu `audioUrl` có giá trị, hiển thị nút phát âm (`new Audio(audioUrl).play()`). Nếu không, đọc bằng `speechSynthesis` của trình duyệt với `lang` là `en-US` hoặc `en-GB` theo `accent`. Hiển thị phát âm theo từng form, nhóm theo `accent`.
+
+Khi `audioAttribution` khác `null`, giấy phép Creative Commons yêu cầu hiển thị nguồn: tác giả, giấy phép (kèm `licenseUrl`) và link `sourceUrl`, ví dụ trong tooltip hoặc mục "Nguồn audio".

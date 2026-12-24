@@ -28,6 +28,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<WordExample> WordExamples => Set<WordExample>();
     public DbSet<WordForm> WordForms => Set<WordForm>();
     public DbSet<WordPronunciation> WordPronunciations => Set<WordPronunciation>();
+    public DbSet<PronunciationAudio> PronunciationAudios => Set<PronunciationAudio>();
     public DbSet<WordRelation> WordRelations => Set<WordRelation>();
     public DbSet<Topic> Topics => Set<Topic>();
     public DbSet<WordTopic> WordTopics => Set<WordTopic>();

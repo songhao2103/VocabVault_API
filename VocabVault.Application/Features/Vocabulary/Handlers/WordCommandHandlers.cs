@@ -8,7 +8,8 @@ using VocabVault.Domain.Interfaces;
 
 namespace VocabVault.Application.Features.Vocabulary.Handlers;
 
-internal sealed class CreateWordHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class CreateWordHandler(
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
     : IRequestHandler<CreateWordCommand, Result<WordDetailDto>>
 {
     public async Task<Result<WordDetailDto>> Handle(CreateWordCommand request, CancellationToken cancellationToken)
@@ -44,7 +45,10 @@ internal sealed class CreateWordHandler(IWordRepository words, IUnitOfWork unitO
         {
             var form = word.AddForm(input.FormType, input.FormText, input.Note);
             foreach (var pronunciation in input.Pronunciations ?? [])
-                form.AddPronunciation(pronunciation.Accent, pronunciation.Ipa, pronunciation.AudioUrl, pronunciation.AudioSource);
+            {
+                var (audioUrl, audioSource) = audio.DiscardSharedAudio(pronunciation.AudioUrl, pronunciation.AudioSource);
+                form.AddPronunciation(pronunciation.Accent, pronunciation.Ipa, audioUrl, audioSource);
+            }
         }
 
         word.EnsureBaseForm();
@@ -55,11 +59,12 @@ internal sealed class CreateWordHandler(IWordRepository words, IUnitOfWork unitO
         await words.AddAsync(word, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return await WordDetailLoader.LoadAsync(words, unitOfWork, word.Id, userId, cancellationToken);
+        return await WordDetailLoader.LoadAsync(words, unitOfWork, audio, word.Id, userId, cancellationToken);
     }
 }
 
-internal sealed class UpdateWordHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class UpdateWordHandler(
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
     : IRequestHandler<UpdateWordCommand, Result<WordDetailDto>>
 {
     public async Task<Result<WordDetailDto>> Handle(UpdateWordCommand request, CancellationToken cancellationToken)
@@ -77,7 +82,7 @@ internal sealed class UpdateWordHandler(IWordRepository words, IUnitOfWork unitO
         word.Update(request.Text, request.Note);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return await WordDetailLoader.LoadAsync(words, unitOfWork, word.Id, userId, cancellationToken);
+        return await WordDetailLoader.LoadAsync(words, unitOfWork, audio, word.Id, userId, cancellationToken);
     }
 }
 

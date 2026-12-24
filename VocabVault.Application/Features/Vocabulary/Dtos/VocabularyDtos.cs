@@ -53,7 +53,11 @@ public sealed record WordPronunciationDto(
     string Accent,
     string Ipa,
     string? AudioUrl,
-    string? AudioSource);
+    string? AudioSource,
+    AudioAttributionDto? AudioAttribution = null);
+
+/// <summary>Thông tin ghi nguồn bắt buộc hiển thị với audio do hệ thống tải về; null với link User tự nhập.</summary>
+public sealed record AudioAttributionDto(string? Author, string License, string? LicenseUrl, string SourceUrl);
 
 /// <summary>
 /// Quan hệ nhìn từ phía Word đang xem. IsOutgoing = true khi Word đang xem là SourceWord
