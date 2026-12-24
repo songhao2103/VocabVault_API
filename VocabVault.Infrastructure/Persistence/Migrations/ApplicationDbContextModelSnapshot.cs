@@ -67,6 +67,187 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AnswerKey")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Feedback")
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool?>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsReported")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("QuestionOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("numeric(3,2)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("SubmittedAnswer")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "QuestionOrder")
+                        .IsUnique();
+
+                    b.ToTable("exercise_questions", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseQuestionWord", b =>
+                {
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("WordSenseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("QuestionId", "WordId");
+
+                    b.HasIndex("WordId");
+
+                    b.HasIndex("WordSenseId");
+
+                    b.ToTable("exercise_question_words", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AnsweredCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CorrectCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("ReportedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RequestedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TopicId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("exercise_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.WordProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CorrectCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExerciseType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("LastPracticedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("WrongCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WordId", "ExerciseType")
+                        .IsUnique();
+
+                    b.ToTable("word_progress", (string)null);
+                });
+
             modelBuilder.Entity("VocabVault.Domain.Aggregates.User.Permission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -719,6 +900,66 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.ToTable("word_topics", (string)null);
                 });
 
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseQuestion", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Exercises.ExerciseSession", "Session")
+                        .WithMany("Questions")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseQuestionWord", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Exercises.ExerciseQuestion", null)
+                        .WithMany("Words")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", null)
+                        .WithMany()
+                        .HasForeignKey("WordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.WordSense", null)
+                        .WithMany()
+                        .HasForeignKey("WordSenseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseSession", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Topic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("VocabVault.Domain.Aggregates.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.WordProgress", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", null)
+                        .WithMany()
+                        .HasForeignKey("WordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VocabVault.Domain.Aggregates.User.RolePermission", b =>
                 {
                     b.HasOne("VocabVault.Domain.Aggregates.User.Permission", "Permission")
@@ -865,6 +1106,16 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.Navigation("Topic");
 
                     b.Navigation("Word");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseQuestion", b =>
+                {
+                    b.Navigation("Words");
+                });
+
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Exercises.ExerciseSession", b =>
+                {
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("VocabVault.Domain.Aggregates.User.Permission", b =>

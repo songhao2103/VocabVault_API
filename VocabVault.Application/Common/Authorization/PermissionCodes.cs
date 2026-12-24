@@ -42,4 +42,10 @@ public static class PermissionCodes
     {
         public const string Use = "AiAssistant.Use";
     }
+
+    /// <summary>Làm bài tập ôn từ. Các dạng bài dùng AI cần thêm AiAssistant.Use.</summary>
+    public static class Exercise
+    {
+        public const string Use = "Exercise.Use";
+    }
 }

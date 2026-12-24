@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Metadata;
 using System.Linq.Expressions;
 using VocabVault.Domain.Aggregates.Auth;
+using VocabVault.Domain.Aggregates.Exercises;
 using VocabVault.Domain.Aggregates.User;
 using VocabVault.Domain.Aggregates.Vocabulary;
 using VocabVault.Domain.Common.Abstractions;
@@ -32,6 +33,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<WordRelation> WordRelations => Set<WordRelation>();
     public DbSet<Topic> Topics => Set<Topic>();
     public DbSet<WordTopic> WordTopics => Set<WordTopic>();
+    public DbSet<ExerciseSession> ExerciseSessions => Set<ExerciseSession>();
+    public DbSet<ExerciseQuestion> ExerciseQuestions => Set<ExerciseQuestion>();
+    public DbSet<WordProgress> WordProgress => Set<WordProgress>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

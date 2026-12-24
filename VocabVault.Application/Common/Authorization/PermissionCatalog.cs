@@ -19,6 +19,7 @@ public static class PermissionCatalog
         new(PermissionCodes.Permission.View, "View permissions", "Permission", "View", "View the permission catalog."),
         new(PermissionCodes.UserAccess.View, "View user access", "UserAccess", "View", "View roles and permissions of users."),
         new(PermissionCodes.UserAccess.Manage, "Manage user access", "UserAccess", "Manage", "Assign or remove roles and permissions of users."),
-        new(PermissionCodes.AiAssistant.Use, "Use AI assistant", "AiAssistant", "Use", "Use AI assistant features.")
+        new(PermissionCodes.AiAssistant.Use, "Use AI assistant", "AiAssistant", "Use", "Use AI assistant features."),
+        new(PermissionCodes.Exercise.Use, "Use exercises", "Exercise", "Use", "Generate and answer vocabulary exercises.")
     ];
 }
