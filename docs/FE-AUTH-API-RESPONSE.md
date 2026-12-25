@@ -1,11 +1,12 @@
 # Tài liệu tích hợp FE: Authentication và Base API Response
 
-Tài liệu mô tả các endpoint xác thực (đăng ký, đăng nhập, làm mới token, đăng xuất) và format response chung của toàn bộ API.
+Tài liệu mô tả các endpoint xác thực (đăng ký, đăng nhập, đăng nhập bằng Google, làm mới token, đăng xuất) và format response chung của toàn bộ API.
 
 | Method | Endpoint | Mục đích | Cần access token |
 |---|---|---|---|
 | POST | `/api/Auth/register` | Đăng ký tài khoản, nhận access token + refresh token như login | Không |
 | POST | `/api/Auth/login` | Đăng nhập, nhận access token + refresh token | Không |
+| POST | `/api/Auth/google` | Đăng nhập bằng Google, tự tạo tài khoản ở lần đầu (mục 12) | Không |
 | POST | `/api/Auth/refresh` | Đổi refresh token lấy cặp token mới | Không |
 | POST | `/api/Auth/logout` | Thu hồi refresh token | Không |
 
@@ -326,7 +327,7 @@ Thời gian sống:
 
 ## 8. Luồng xử lý gợi ý cho HTTP interceptor
 
-1. Gắn `Authorization: Bearer <accesstoken>` cho mọi request, trừ `/api/Auth/register`, `/api/Auth/login`, `/api/Auth/refresh`, `/api/Auth/logout`.
+1. Gắn `Authorization: Bearer <accesstoken>` cho mọi request, trừ `/api/Auth/register`, `/api/Auth/login`, `/api/Auth/google`, `/api/Auth/refresh`, `/api/Auth/logout`.
 2. Gặp `401` ở endpoint thường:
    - Nếu đang có một request refresh chạy, **chờ nó** thay vì gọi refresh mới.
    - Nếu chưa, gọi `POST /api/Auth/refresh` với refresh token đang lưu.
@@ -385,7 +386,7 @@ HTTP `400`:
 }
 ```
 
-Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `UserName`, `Password`, `ConfirmPassword`, `RefreshToken`). FE nên map không phân biệt hoa thường.
+Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `UserName`, `Password`, `ConfirmPassword`, `RefreshToken`, `IdToken`). FE nên map không phân biệt hoa thường.
 
 ## 10. Bảng HTTP status tổng hợp
 
@@ -405,3 +406,124 @@ Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `Use
 - Không lưu password. Không đưa `Secret` của JWT vào FE.
 - Coi `accesstoken` và `refreshToken` là chuỗi opaque, gửi lại nguyên văn.
 - Refresh token sống 7 ngày và có giá trị như mật khẩu tạm thời: hạn chế lưu ở nơi script bên thứ ba đọc được.
+
+## 12. Đăng nhập bằng Google
+
+```http
+POST /api/Auth/google
+```
+
+Không cần header `Authorization`. Dùng chung cho đăng nhập và đăng ký: lần đầu dùng một tài khoản Google, server tự tạo user và gán role mặc định `User`.
+
+### Luồng
+
+1. FE hiển thị nút Google (Google Identity Services) với Client ID của ứng dụng.
+2. User chọn tài khoản, Google trả ID token cho FE trong trường `credential`.
+3. FE gửi ngay ID token đó lên `POST /api/Auth/google`.
+4. Server xác minh token với Google, rồi trả access token + refresh token của hệ thống.
+5. Từ đây xử lý giống hệt đăng nhập thường: lưu token, refresh (mục 5), logout (mục 6).
+
+### Request
+
+```json
+{
+  "idToken": "<google-id-token>"
+}
+```
+
+- `idToken`: bắt buộc. Là **ID token** (JWT, trường `credential`), không phải access token hay authorization code của Google.
+- Không gửi kèm email, tên hay avatar: server chỉ lấy các thông tin này từ token đã xác minh.
+
+### Response thành công: `200 OK`
+
+`data` có cùng cấu trúc với đăng nhập (mục 4).
+
+```json
+{
+  "success": true,
+  "data": {
+    "accesstoken": "<jwt-access-token>",
+    "refreshToken": "<refresh-token>",
+    "userInfo": {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "email": { "value": "user@gmail.com" },
+      "phoneNumber": null,
+      "userName": "Nguyễn Văn A",
+      "avatar": "https://lh3.googleusercontent.com/...",
+      "isLocked": false
+    }
+  },
+  "error": null,
+  "statusCode": 200
+}
+```
+
+- `userName` và `avatar` lấy từ Google khi tạo tài khoản, có thể là `null`. Những lần đăng nhập sau không cập nhật lại từ Google.
+- Response không cho biết tài khoản vừa được tạo hay đã có từ trước.
+
+### Lỗi
+
+| HTTP | `error.code` | Khi nào | FE xử lý |
+|---:|---|---|---|
+| 400 | `Validation.Failed` | Thiếu `idToken` (`error.details.IdToken`) | Báo lỗi, cho user bấm lại nút Google |
+| 401 | `Auth.InvalidGoogleToken` | Token sai, hết hạn, được cấp cho Client ID khác, hoặc email Google chưa xác minh | Báo lỗi, cho user bấm lại nút Google. **Không** gọi refresh |
+| 403 | `Auth.UserLocked` | Tài khoản bị khóa | Báo tài khoản bị khóa |
+| 409 | `Auth.GoogleEmailAlreadyExists` | Email đã thuộc về một tài khoản chưa liên kết Google | Hướng dẫn user đăng nhập bằng mật khẩu |
+
+Ví dụ khi email đã có tài khoản:
+
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "Auth.GoogleEmailAlreadyExists",
+    "message": "Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.",
+    "details": null
+  },
+  "statusCode": 409
+}
+```
+
+### Quy tắc tài khoản
+
+- Server **không tự liên kết** Google vào tài khoản có sẵn khi trùng email. Hiện chưa có API liên kết Google cho user đã đăng nhập.
+- Tài khoản tạo bằng Google không có mật khẩu: đăng nhập qua `/api/Auth/login` luôn trả `401 Auth.InvalidCredentials`.
+- Nếu đăng ký qua `/api/Auth/register` bằng email của tài khoản Google thì trả `409 Auth.EmailAlreadyExists`.
+
+### Cấu hình FE
+
+- Client ID phải **trùng** với một giá trị trong `GoogleAuth:ClientIds` của server, nếu không mọi token đều bị trả `401 Auth.InvalidGoogleToken`. Lấy giá trị từ team backend.
+- Client ID là thông tin công khai. **Không** đưa Client Secret vào FE; luồng này không cần đến nó.
+- Origin của FE phải được khai báo trong Google Cloud Console (Authorized JavaScript origins). Khi chạy local, khai báo cả `http://localhost` và `http://localhost:5173`, và mở trang bằng `localhost`, không dùng `127.0.0.1`.
+
+### Ví dụ React
+
+```bash
+npm install @react-oauth/google
+```
+
+```tsx
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+
+export function GoogleSignInButton() {
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <GoogleLogin
+        onSuccess={async ({ credential }) => {
+          if (!credential) return showError();
+          const res = await http.post('/api/Auth/google', { idToken: credential });
+          if (!res.ok) return showError(res.body.error);
+          const { accesstoken, refreshToken, userInfo } = res.body.data;
+          saveSession(accesstoken, refreshToken, userInfo);
+        }}
+        onError={() => showError()}
+      />
+    </GoogleOAuthProvider>
+  );
+}
+```
+
+`http`, `saveSession` và `showError` là hàm của FE, chỉ mang tính minh họa.
+
+Không lưu ID token của Google. Gửi lên server xong thì bỏ, phiên đăng nhập chỉ dùng cặp token của hệ thống.

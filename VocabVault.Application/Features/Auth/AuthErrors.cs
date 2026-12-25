@@ -24,4 +24,10 @@ internal static class AuthErrors
 
     public static readonly Error EmailAlreadyExists =
         new("Auth.EmailAlreadyExists", "Email đã được sử dụng.", ErrorType.Conflict);
+
+    public static readonly Error InvalidGoogleToken =
+        new("Auth.InvalidGoogleToken", "Đăng nhập Google không hợp lệ hoặc đã hết hạn.", ErrorType.Unauthorized);
+
+    public static readonly Error GoogleEmailAlreadyExists =
+        new("Auth.GoogleEmailAlreadyExists", "Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.", ErrorType.Conflict);
 }

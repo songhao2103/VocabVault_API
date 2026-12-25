@@ -60,6 +60,19 @@ public class AuthController : ApiController
         return FromResult(result);
     }
 
+    /// <summary>
+    /// Đăng nhập bằng Google ID token. Lần đầu sẽ tự tạo tài khoản. Thành công trả về token như login.
+    /// </summary>
+    [HttpPost("google")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GoogleLogin(GoogleLoginCommand command, CancellationToken cancellationToken)
+    {
+        command.IpAddress = ClientIp;
+        command.UserAgent = ClientUserAgent;
+        var result = await _mediator.Send(command, cancellationToken);
+        return FromResult(result);
+    }
+
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
 
     private string? ClientUserAgent
@@ -71,4 +84,6 @@ public class AuthController : ApiController
             return userAgent.Length > 512 ? userAgent[..512] : userAgent;
         }
     }
+
+
 }

@@ -3,7 +3,7 @@ using VocabVault.Application.Features.Auth.Commands;
 
 namespace VocabVault.Application.Features.Auth.Validators;
 
-internal class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenCommand>
+public class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenCommand>
 {
     public RefreshTokenCommandValidator()
     {
@@ -13,7 +13,7 @@ internal class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenComm
     }
 }
 
-internal class LogoutCommandValidator : AbstractValidator<LogoutCommand>
+public class LogoutCommandValidator : AbstractValidator<LogoutCommand>
 {
     public LogoutCommandValidator()
     {

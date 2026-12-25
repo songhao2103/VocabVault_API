@@ -11,6 +11,7 @@ public class User : FullAuditedEntity<Guid>
     public string? Avatar { get; private set; }
     public string Password { get; private set; } = string.Empty;
     public bool IsLocked { get; private set; } = false;
+    public string? GoogleId { get; private set; }
 
     private readonly List<UserRole> _userRoles = [];
     private readonly List<UserPermission> _userPermissions = [];
@@ -28,6 +29,37 @@ public class User : FullAuditedEntity<Guid>
         Avatar = avatar;
         Password = password;
     }
+    public static User CreateUserFromGoogle(Email email, string googleId, string? userName, string? avatar)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(googleId);
+
+        return new User
+        {
+            Email = email,
+            GoogleId = googleId,
+            UserName = userName,
+            Avatar = avatar
+        };
+    }
+
+    public void LinkGoogle(string googleId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(googleId);
+
+        if (GoogleId is not null && GoogleId != googleId)
+            throw new InvalidOperationException("User is already linked to another Google account.");
+
+        GoogleId = googleId;
+    }
+
+    public void RemovePassword()
+    {
+        if (GoogleId is null)
+            throw new InvalidOperationException("Cannot remove the only sign-in method.");
+
+        Password = string.Empty;
+    }
+
 
     public UserRole AssignRole(Guid roleId)
     {
@@ -58,4 +90,6 @@ public class User : FullAuditedEntity<Guid>
         var userPermission = _userPermissions.FirstOrDefault(x => x.PermissionId == permissionId);
         return userPermission is not null && _userPermissions.Remove(userPermission);
     }
+
+    
 }

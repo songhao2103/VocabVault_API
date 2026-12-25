@@ -19,5 +19,11 @@ internal class UserConf : FullAuditedEntityConfiguration<User, Guid>
         builder.Property(x => x.Email)
             .HasMaxLength(255)
             .IsRequired();
+
+        builder.Property(x => x.GoogleId)
+            .HasMaxLength(255);
+
+        builder.HasIndex(x => x.GoogleId)
+            .IsUnique();
     }
 }

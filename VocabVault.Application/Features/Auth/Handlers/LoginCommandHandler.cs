@@ -37,7 +37,8 @@ internal class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginD
     {
         var existUser = await _userRepository.FirstOrDefaultAsync(x => x.Email == request.Email, cancellationToken);
 
-        if (existUser is null || !_passwordHasher.Verify(request.Password, existUser.Password))
+        if (existUser is null || string.IsNullOrEmpty(existUser.Password)
+          || !_passwordHasher.Verify(request.Password, existUser.Password))
         {
             _logger.LogInformation("Đăng nhập thất bại cho email {Email}", request.Email);
             return AuthErrors.InvalidCredentials;

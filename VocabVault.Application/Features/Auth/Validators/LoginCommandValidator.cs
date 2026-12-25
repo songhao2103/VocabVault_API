@@ -3,7 +3,7 @@ using VocabVault.Application.Features.Auth.Commands;
 
 namespace VocabVault.Application.Features.Auth.Validators;
 
-internal class LoginCommandValidator : AbstractValidator<LoginCommand>
+public class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
     public LoginCommandValidator()
     {

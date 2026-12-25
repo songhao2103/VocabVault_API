@@ -44,6 +44,13 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<AuthorizationSeeder>();
         services.AddJwtAuthentication(configuration);
+        services.AddOptions<GoogleAuthOptions>()
+                .Bind(configuration.GetSection(GoogleAuthOptions.SectionName))
+                .Validate(setting => setting.ClientIds.Length > 0 &&
+                                     setting.ClientIds.All(id => !string.IsNullOrEmpty(id)),
+                                     "GoogleAuth:ClientIds configuration is invalid.")
+                .ValidateOnStart();
+        services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
         services.AddAiServices(configuration);
         services.AddPronunciationAudio(configuration);
 
