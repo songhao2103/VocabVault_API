@@ -401,6 +401,10 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<string>("GoogleId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<int>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -427,6 +431,9 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(150)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GoogleId")
+                        .IsUnique();
 
                     b.ToTable("users", (string)null);
                 });
