@@ -42,12 +42,15 @@ internal sealed class GetWordByIdHandler(
     }
 }
 
-internal sealed class GetTopicsHandler(IUnitOfWork unitOfWork)
+internal sealed class GetTopicsHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
     : IRequestHandler<GetTopicsQuery, Result<IReadOnlyCollection<TopicDto>>>
 {
     public async Task<Result<IReadOnlyCollection<TopicDto>>> Handle(GetTopicsQuery request, CancellationToken cancellationToken)
-        => (await unitOfWork.Repository<Topic>().GetAllAsync(cancellationToken))
-            .OrderBy(x => x.Name)
-            .Select(VocabularyMappings.ToDto)
-            .ToArray();
+    {
+        if (currentUser.GetCurrentUserId() is not { } userId) return VocabularyErrors.Unauthenticated;
+
+        var topics = await unitOfWork.Repository<Topic>()
+            .FindAsync(x => x.UserId == null || x.UserId == userId, cancellationToken);
+        return topics.OrderBy(x => x.Name).Select(VocabularyMappings.ToDto).ToArray();
+    }
 }

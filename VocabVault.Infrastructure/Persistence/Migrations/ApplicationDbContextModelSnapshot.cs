@@ -554,9 +554,16 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasFilter("\"UserId\" IS NULL");
+
+                    b.HasIndex("UserId", "Slug")
                         .IsUnique();
 
                     b.ToTable("topics", (string)null);
@@ -1017,6 +1024,14 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Topic", b =>
+                {
+                    b.HasOne("VocabVault.Domain.Aggregates.User.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("VocabVault.Domain.Aggregates.Vocabulary.Word", b =>
                 {
                     b.HasOne("VocabVault.Domain.Aggregates.User.User", null)
@@ -1094,7 +1109,7 @@ namespace VocabVault.Infrastructure.Persistence.Migrations
                     b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Topic", "Topic")
                         .WithMany("WordTopics")
                         .HasForeignKey("TopicId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("VocabVault.Domain.Aggregates.Vocabulary.Word", "Word")

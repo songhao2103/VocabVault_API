@@ -14,6 +14,8 @@ internal static class VocabularyRules
     public const int FormTextMaxLength = 200;
     public const int IpaMaxLength = 200;
     public const int AudioUrlMaxLength = 1000;
+    public const int TopicNameMaxLength = 100;
+    public const int TopicDescriptionMaxLength = 500;
 
     public static IRuleBuilderOptions<T, string> RequiredText<T>(this IRuleBuilder<T, string> rule, string name, int maxLength)
         => rule

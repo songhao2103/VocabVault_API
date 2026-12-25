@@ -86,6 +86,7 @@ Không cần header `Authorization`. Đăng ký thành công thì user được 
 ```json
 {
   "email": "user@example.com",
+  "userName": "Nguyễn Văn A",
   "password": "your-password",
   "confirmPassword": "your-password"
 }
@@ -94,12 +95,13 @@ Không cần header `Authorization`. Đăng ký thành công thì user được 
 Validation:
 
 - `email`: bắt buộc, đúng định dạng email, tối đa 255 ký tự.
+- `userName`: bắt buộc, tên hiển thị, tối đa 150 ký tự (khoảng trắng ở đầu/cuối bị cắt bỏ). Không cần là duy nhất.
 - `password`: bắt buộc, tối thiểu 8 ký tự.
 - `confirmPassword`: bắt buộc, phải trùng với `password`.
 
 ### Response thành công: `200 OK`
 
-`data` có cùng cấu trúc với response đăng nhập (mục 4): `accesstoken`, `refreshToken`, `userInfo`. Tài khoản mới có `userName`, `phoneNumber`, `avatar` là `null`, `isLocked` là `false`, và được gán role mặc định `User`.
+`data` có cùng cấu trúc với response đăng nhập (mục 4): `accesstoken`, `refreshToken`, `userInfo`. Tài khoản mới có `userName` là tên đã nhập, `phoneNumber` và `avatar` là `null`, `isLocked` là `false`, và được gán role mặc định `User`.
 
 ```json
 {
@@ -111,7 +113,7 @@ Validation:
       "id": "00000000-0000-0000-0000-000000000000",
       "email": { "value": "user@example.com" },
       "phoneNumber": null,
-      "userName": null,
+      "userName": "Nguyễn Văn A",
       "avatar": null,
       "isLocked": false
     }
@@ -125,7 +127,7 @@ Validation:
 
 | HTTP | `error.code` | Khi nào |
 |---:|---|---|
-| 400 | `Validation.Failed` | Email sai định dạng, mật khẩu quá ngắn, hoặc nhập lại mật khẩu không khớp (xem `error.details`) |
+| 400 | `Validation.Failed` | Email sai định dạng, thiếu tên, mật khẩu quá ngắn, hoặc nhập lại mật khẩu không khớp (xem `error.details`) |
 | 400 | `Auth.InvalidEmail` | Email qua được validation nhưng không hợp lệ theo quy tắc của hệ thống (hiếm gặp) |
 | 409 | `Auth.EmailAlreadyExists` | Email đã được đăng ký |
 
@@ -383,7 +385,7 @@ HTTP `400`:
 }
 ```
 
-Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `Password`, `ConfirmPassword`, `RefreshToken`). FE nên map không phân biệt hoa thường.
+Key trong `details` theo tên property C# viết hoa chữ đầu (`Email`, `UserName`, `Password`, `ConfirmPassword`, `RefreshToken`). FE nên map không phân biệt hoa thường.
 
 ## 10. Bảng HTTP status tổng hợp
 

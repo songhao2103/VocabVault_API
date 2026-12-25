@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using VocabVault.Domain.Aggregates.User;
 using VocabVault.Domain.Aggregates.Vocabulary;
 using VocabVault.Infrastructure.Persistence.Configurations.Abstractions;
 
@@ -16,12 +17,23 @@ internal class TopicConf : BaseEntityConfiguration<Topic, Guid>
         builder.Property(x => x.Slug).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(500);
 
-        builder.HasIndex(x => x.Slug).IsUnique();
+        builder.Ignore(x => x.IsSystem);
 
+        // Slug là duy nhất trong nhóm chủ đề hệ thống, và duy nhất trong phạm vi từng người dùng
+        // (PostgreSQL coi các UserId null là khác nhau nên cần index riêng cho chủ đề hệ thống).
+        builder.HasIndex(x => x.Slug).IsUnique().HasFilter("\"UserId\" IS NULL");
+        builder.HasIndex(x => new { x.UserId, x.Slug }).IsUnique();
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Xóa chủ đề chỉ xóa liên kết với từ, không xóa từ.
         builder.HasMany(x => x.WordTopics)
             .WithOne(x => x.Topic)
             .HasForeignKey(x => x.TopicId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Danh mục chủ đề khởi tạo (catalog hệ thống, không phải dữ liệu từ vựng mẫu).
         builder.HasData(

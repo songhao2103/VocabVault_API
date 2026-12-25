@@ -50,7 +50,7 @@ internal class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<
             return AuthErrors.EmailAlreadyExists;
         }
 
-        var user = new User(email, _passwordHasher.Hash(request.Password), null, null, null);
+        var user = new User(email, _passwordHasher.Hash(request.Password), null, request.UserName.Trim(), null);
         await _userRepository.AddAsync(user, cancellationToken);
 
         // Gán role mặc định "User" (nếu seeder đã tạo role này).

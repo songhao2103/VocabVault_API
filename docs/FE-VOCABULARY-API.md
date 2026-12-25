@@ -114,7 +114,7 @@ Word (từ gốc, thuộc 1 người dùng)
  │     └── examples[]  câu ví dụ của từng nghĩa
  ├── forms[]           dạng biến đổi (read / reads / reading / read / read)
  │     └── pronunciations[]  phát âm của từng dạng (US / UK)
- ├── topics[]          chủ đề (danh mục chung của hệ thống)
+ ├── topics[]          chủ đề (của hệ thống hoặc do người dùng tự tạo)
  └── relations[]       quan hệ với từ khác (đồng nghĩa, trái nghĩa, ...)
 ```
 
@@ -303,6 +303,7 @@ export interface Topic {
   name: string;
   slug: string;
   description: string | null;
+  isSystem: boolean;        // true: chủ đề hệ thống, không sửa/xóa được
 }
 ```
 
@@ -340,6 +341,9 @@ Về `relations`:
 | 5.20 | DELETE | `/api/words/{wordId}/relations/{relationId}` | Xóa quan hệ | `true` |
 | 5.21 | POST | `/api/words/{wordId}/topics` | Gán chủ đề | `Topic[]` (toàn bộ chủ đề hiện có của từ) |
 | 5.22 | DELETE | `/api/words/{wordId}/topics/{topicId}` | Bỏ gán chủ đề | `true` |
+| 5.23 | POST | `/api/topics` | Tạo chủ đề riêng | `Topic` |
+| 5.24 | PUT | `/api/topics/{topicId}` | Sửa chủ đề riêng | `Topic` |
+| 5.25 | DELETE | `/api/topics/{topicId}` | Xóa chủ đề riêng | `true` |
 
 ID trên route phải là UUID hợp lệ; nếu không, server trả `404` (không có body envelope).
 
@@ -351,20 +355,20 @@ ID trên route phải là UUID hợp lệ; nếu không, server trả `404` (kh�
 GET /api/topics
 ```
 
-Chủ đề là danh mục chung do hệ thống quản lý. FE chỉ đọc, không có API tạo/sửa chủ đề. Hiện có: Business, Daily Life, Education, Food, Technology, Travel.
+Trả về chủ đề hệ thống (`isSystem = true`, dùng chung, chỉ đọc) và chủ đề do chính người dùng tạo (`isSystem = false`), sắp theo `name`. Chủ đề hệ thống hiện có: Business, Daily Life, Education, Food, Technology, Travel.
 
 ```json
 {
   "success": true,
   "data": [
-    { "id": "87b8007b-bfe3-4e94-825f-027bde6b6dda", "name": "Business", "slug": "business", "description": null }
+    { "id": "87b8007b-bfe3-4e94-825f-027bde6b6dda", "name": "Business", "slug": "business", "description": null, "isSystem": true }
   ],
   "error": null,
   "statusCode": 200
 }
 ```
 
-Có thể cache danh sách này phía FE.
+Nếu cache danh sách này phía FE thì cần làm mới sau khi tạo/sửa/xóa chủ đề và khi đổi tài khoản.
 
 ### 5.2. Danh sách từ
 
@@ -454,7 +458,7 @@ Response `data` là `WordDetail`:
     }
   ],
   "topics": [
-    { "id": "8fe1ee6e-...", "name": "Education", "slug": "education", "description": null }
+    { "id": "8fe1ee6e-...", "name": "Education", "slug": "education", "description": null, "isSystem": true }
   ],
   "relations": [
     { "id": "r1...", "relationType": "Synonym", "relatedWordId": "9b...", "relatedWordText": "peruse", "isOutgoing": true, "note": null }
@@ -805,6 +809,43 @@ DELETE /api/words/{wordId}/topics/{topicId}
 
 Response `data: true`. Lỗi: `404 Word.NotFound`, `404 WordTopic.NotAssigned` (từ chưa gán chủ đề này).
 
+### 5.23. Tạo chủ đề
+
+```http
+POST /api/topics
+```
+
+```json
+{ "name": "Phim ảnh", "description": "Từ gặp khi xem phim" }
+```
+
+| Trường | Bắt buộc | Quy tắc |
+|---|---|---|
+| `name` | Có | Tối đa 100 ký tự, không trùng (không phân biệt hoa/thường) với chủ đề hệ thống hoặc chủ đề khác của mình |
+| `description` | Không | Tối đa 500 ký tự |
+
+Quyền: `Vocabulary.Create`. Response: `Topic`. Lỗi: `400`, `409 Topic.Duplicate`.
+
+### 5.24. Sửa chủ đề
+
+```http
+PUT /api/topics/{topicId}
+```
+
+Body và quy tắc giống 5.23; gửi đủ cả hai trường, `description` bỏ trống sẽ bị xóa. Quyền: `Vocabulary.Update`.
+
+Lỗi: `400`, `403 Topic.SystemReadOnly`, `404 Topic.NotFound` (không tồn tại hoặc của người khác), `409 Topic.Duplicate`.
+
+### 5.25. Xóa chủ đề
+
+```http
+DELETE /api/topics/{topicId}
+```
+
+Quyền: `Vocabulary.Delete`. Response `data: true`. Lỗi: `403 Topic.SystemReadOnly`, `404 Topic.NotFound`.
+
+Xóa hẳn, không khôi phục được. **Từ vựng không bị xóa**, chỉ mất liên kết với chủ đề này. Lịch sử bài tập vẫn còn, `topicId` của các phiên liên quan chuyển thành `null`. FE nên hỏi xác nhận trước khi xóa.
+
 ---
 
 ## 6. Bảng mã lỗi
@@ -820,7 +861,9 @@ Response `data: true`. Lỗi: `404 Word.NotFound`, `404 WordTopic.NotAssigned` (
 | `WordPronunciation.NotFound` | 404 | Phát âm không tồn tại / không thuộc người dùng |
 | `WordRelation.NotFound` | 404 | Quan hệ không tồn tại hoặc không liên quan tới `wordId` |
 | `WordRelation.TargetNotFound` | 404 | Từ đích không tồn tại / không thuộc người dùng |
-| `Topic.NotFound` | 404 | Có chủ đề không tồn tại |
+| `Topic.NotFound` | 404 | Có chủ đề không tồn tại / của người khác |
+| `Topic.SystemReadOnly` | 403 | Không được sửa/xóa chủ đề hệ thống |
+| `Topic.Duplicate` | 409 | Đã có chủ đề trùng tên |
 | `WordTopic.NotAssigned` | 404 | Từ chưa được gán chủ đề này |
 | `Word.Duplicate` | 409 | Người dùng đã có từ này |
 | `WordForm.BaseExists` | 409 | Từ đã có form `Base` |

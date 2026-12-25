@@ -28,6 +28,11 @@ internal static class VocabularyErrors
     public static readonly Error RelationDuplicate =
         new("WordRelation.Duplicate", "Quan hệ này đã tồn tại.", ErrorType.Conflict);
 
+    public static readonly Error TopicDuplicate =
+        new("Topic.Duplicate", "Chủ đề này đã tồn tại.", ErrorType.Conflict);
+    public static readonly Error TopicSystemReadOnly =
+        new("Topic.SystemReadOnly", "Không thể sửa hoặc xóa chủ đề của hệ thống.", ErrorType.Forbidden);
+
     public static Error TopicNotFound(IEnumerable<Guid> ids) =>
         new("Topic.NotFound", $"Không tìm thấy chủ đề: {string.Join(", ", ids)}.", ErrorType.NotFound);
 }
@@ -66,7 +71,7 @@ internal static class VocabularyMappings
     public static WordPronunciationDto ToDto(WordPronunciation x)
         => new(x.Id, x.WordFormId, x.Accent, x.Ipa, x.AudioUrl, x.AudioSource);
 
-    public static TopicDto ToDto(Topic x) => new(x.Id, x.Name, x.Slug, x.Description);
+    public static TopicDto ToDto(Topic x) => new(x.Id, x.Name, x.Slug, x.Description, x.IsSystem);
 
     public static WordRelationDto ToDto(WordRelation x, Guid viewingWordId, string relatedWordText)
         => new(x.Id, x.RelationType, x.GetOtherWordId(viewingWordId), relatedWordText, x.SourceWordId == viewingWordId, x.Note);

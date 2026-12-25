@@ -23,7 +23,8 @@ internal sealed class CreateWordHandler(
         var topicIds = (request.TopicIds ?? []).Distinct().ToArray();
         if (topicIds.Length > 0)
         {
-            var existing = (await unitOfWork.Repository<Topic>().FindAsync(x => topicIds.Contains(x.Id), cancellationToken))
+            var existing = (await unitOfWork.Repository<Topic>().FindAsync(
+                    x => topicIds.Contains(x.Id) && (x.UserId == null || x.UserId == userId), cancellationToken))
                 .Select(x => x.Id)
                 .ToHashSet();
             var missing = topicIds.Where(id => !existing.Contains(id)).ToArray();
@@ -173,7 +174,9 @@ internal sealed class AssignWordTopicsHandler(IWordRepository words, IUnitOfWork
 
         var topicIds = request.TopicIds.Distinct().ToArray();
         var topicRepository = unitOfWork.Repository<Topic>();
-        var found = (await topicRepository.FindAsync(x => topicIds.Contains(x.Id), cancellationToken)).Select(x => x.Id).ToHashSet();
+        var found = (await topicRepository.FindAsync(
+                x => topicIds.Contains(x.Id) && (x.UserId == null || x.UserId == userId), cancellationToken))
+            .Select(x => x.Id).ToHashSet();
         var missing = topicIds.Where(id => !found.Contains(id)).ToArray();
         if (missing.Length > 0) return VocabularyErrors.TopicNotFound(missing);
 

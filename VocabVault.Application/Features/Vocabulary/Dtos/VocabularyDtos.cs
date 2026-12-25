@@ -71,4 +71,4 @@ public sealed record WordRelationDto(
     bool IsOutgoing,
     string? Note);
 
-public sealed record TopicDto(Guid Id, string Name, string Slug, string? Description);
+public sealed record TopicDto(Guid Id, string Name, string Slug, string? Description, bool IsSystem);

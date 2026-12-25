@@ -12,6 +12,6 @@ internal class WordTopicConf : IEntityTypeConfiguration<WordTopic>
         builder.HasKey(x => new { x.WordId, x.TopicId });
         builder.HasIndex(x => x.TopicId);
         builder.HasOne(x => x.Word).WithMany(x => x.WordTopics).HasForeignKey(x => x.WordId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.Topic).WithMany(x => x.WordTopics).HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Topic).WithMany(x => x.WordTopics).HasForeignKey(x => x.TopicId).OnDelete(DeleteBehavior.Cascade);
     }
 }

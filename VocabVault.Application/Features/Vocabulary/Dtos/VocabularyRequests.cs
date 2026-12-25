@@ -22,6 +22,8 @@ public sealed record AddWordRelationRequest(Guid TargetWordId, string RelationTy
 
 public sealed record AssignWordTopicsRequest(IReadOnlyCollection<Guid> TopicIds);
 
+public sealed record UpdateTopicRequest(string Name, string? Description);
+
 // Dữ liệu con lồng nhau khi tạo Word.
 
 public sealed record CreateWordSenseInput(

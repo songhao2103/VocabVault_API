@@ -3,7 +3,8 @@ using VocabVault.Application.Features.Auth.Commands;
 
 namespace VocabVault.Application.Features.Auth.Validators;
 
-internal class RegisterCommandValidator : AbstractValidator<RegisterCommand>
+// Phải public: AddValidatorsFromAssembly mặc định không quét type internal.
+public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
 {
     public RegisterCommandValidator()
     {
@@ -14,6 +15,12 @@ internal class RegisterCommandValidator : AbstractValidator<RegisterCommand>
                 .WithMessage("Email không đúng định dạng.")
             .MaximumLength(255)
                 .WithMessage("Email không được vượt quá 255 ký tự.");
+
+        RuleFor(x => x.UserName)
+            .NotEmpty()
+                .WithMessage("Tên không được để trống.")
+            .MaximumLength(150)
+                .WithMessage("Tên không được vượt quá 150 ký tự.");
 
         RuleFor(x => x.Password)
             .NotEmpty()

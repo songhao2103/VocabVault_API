@@ -23,7 +23,7 @@ public class AuthController : ApiController
     }
 
     /// <summary>
-    /// Đăng ký tài khoản bằng email + mật khẩu. Thành công trả về token như login.
+    /// Đăng ký tài khoản bằng email + tên + mật khẩu. Thành công trả về token như login.
     /// </summary>
     [HttpPost("register")]
     [AllowAnonymous]

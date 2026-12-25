@@ -380,10 +380,9 @@ Ví dụ:
 - Food
 - Daily Life
 
-Topics là danh mục dùng chung hay riêng theo User cần được quyết định
-dựa trên cấu trúc và định hướng hiện tại của dự án. Với phạm vi ban đầu,
-có thể dùng danh mục chung được quản lý bởi hệ thống. Không tự ý thêm
-UserId vào Topics nếu không có yêu cầu.
+Quyết định: `UserId` null là chủ đề hệ thống (dùng chung, chỉ đọc);
+`UserId` có giá trị là chủ đề riêng của User đó, chỉ họ thấy và được
+thêm, sửa, xóa. Xóa chủ đề không xóa từ, chỉ xóa liên kết `WordTopics`.
 
 ## 3.8. WordTopics
 
