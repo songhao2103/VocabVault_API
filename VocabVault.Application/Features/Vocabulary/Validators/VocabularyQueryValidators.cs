@@ -17,6 +17,7 @@ public sealed class GetWordsQueryValidator : AbstractValidator<GetWordsQuery>
         RuleFor(x => x.PageSize).InclusiveBetween(1, MaxPageSize).WithMessage($"PageSize phải từ 1 đến {MaxPageSize}.");
         RuleFor(x => x.Search).OptionalText("Search", WordTextMaxLength);
         RuleFor(x => x.PartOfSpeech).OptionalOneOf("PartOfSpeech", PartOfSpeech.All);
+        RuleFor(x => x.Popularity).OptionalPopularity();
         RuleFor(x => x.SortBy).OneOf("SortBy", SortFields);
         RuleFor(x => x.SortDirection).OneOf("SortDirection", SortDirections);
     }

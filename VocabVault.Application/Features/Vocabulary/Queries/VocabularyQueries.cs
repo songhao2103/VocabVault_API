@@ -5,7 +5,10 @@ using VocabVault.Domain.Common.Results;
 
 namespace VocabVault.Application.Features.Vocabulary.Queries;
 
-/// <summary>Bind từ query string. SortBy: createdAt | text. SortDirection: asc | desc.</summary>
+/// <summary>
+/// Bind từ query string. Danh sách luôn xếp từ chưa thuộc trước, rồi độ phổ biến giảm dần;
+/// SortBy (createdAt | text) và SortDirection (asc | desc) xếp các từ cùng nhóm.
+/// </summary>
 public sealed record GetWordsQuery : IRequest<Result<PagedList<WordSummaryDto>>>
 {
     public int PageIndex { get; init; } = 1;
@@ -13,6 +16,8 @@ public sealed record GetWordsQuery : IRequest<Result<PagedList<WordSummaryDto>>>
     public string? Search { get; init; }
     public Guid? TopicId { get; init; }
     public string? PartOfSpeech { get; init; }
+    public int? Popularity { get; init; }
+    public bool? IsLearned { get; init; }
     public string SortBy { get; init; } = "createdAt";
     public string SortDirection { get; init; } = "desc";
 }

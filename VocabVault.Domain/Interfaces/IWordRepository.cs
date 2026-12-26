@@ -29,6 +29,9 @@ public interface IWordRepository : IRepository<Word>
     /// </summary>
     Task<Word?> FindOwnedDetailByTextAsync(Guid userId, string slug, string lowerText, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Từ chưa thuộc xếp trước, rồi độ phổ biến giảm dần (chưa đánh giá xếp cuối nhóm), rồi tới SortBy/Descending.
+    /// </summary>
     Task<PagedList<Word>> GetPagedAsync(WordListFilter filter, CancellationToken cancellationToken = default);
 }
 
@@ -39,6 +42,8 @@ public sealed record WordListFilter(
     string? SearchSlug,
     Guid? TopicId,
     string? PartOfSpeech,
+    int? Popularity,
+    bool? IsLearned,
     WordSortField SortBy,
     bool Descending);
 

@@ -15,6 +15,7 @@ public sealed class CreateWordCommandValidator : AbstractValidator<CreateWordCom
     public CreateWordCommandValidator()
     {
         WordRules(this, x => x.Text, x => x.Note);
+        RuleFor(x => x.Popularity).OptionalPopularity();
 
         RuleFor(x => x.Senses)
             .Must(x => x is null || x.Count <= MaxChildItems)
@@ -74,6 +75,15 @@ public sealed class UpdateWordCommandValidator : AbstractValidator<UpdateWordCom
     {
         RuleFor(x => x.WordId).RequiredId("WordId");
         WordRules(this, x => x.Text, x => x.Note);
+        RuleFor(x => x.Popularity).OptionalPopularity();
+    }
+}
+
+public sealed class SetWordLearnedCommandValidator : AbstractValidator<SetWordLearnedCommand>
+{
+    public SetWordLearnedCommandValidator()
+    {
+        RuleFor(x => x.WordId).RequiredId("WordId");
     }
 }
 

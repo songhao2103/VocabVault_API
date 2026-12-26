@@ -13,6 +13,12 @@ public class Word : FullAuditedEntity<Guid>
     public string Slug { get; private set; } = string.Empty;
     public string? Note { get; private set; }
 
+    /// <summary>Độ phổ biến theo thang <see cref="WordPopularity"/>; null khi chưa được đánh giá.</summary>
+    public int? Popularity { get; private set; }
+
+    /// <summary>Người dùng tự đánh dấu đã thuộc từ này.</summary>
+    public bool IsLearned { get; private set; }
+
     private readonly List<WordSense> _senses = [];
     private readonly List<WordForm> _forms = [];
     private readonly List<WordTopic> _wordTopics = [];
@@ -51,6 +57,15 @@ public class Word : FullAuditedEntity<Guid>
         Slug = VocabularyText.ToSlug(normalized);
         Note = VocabularyText.NormalizeOptional(note);
     }
+
+    public void SetPopularity(int? popularity)
+    {
+        if (popularity is { } value && !WordPopularity.IsValid(value))
+            throw new ArgumentOutOfRangeException(nameof(popularity));
+        Popularity = popularity;
+    }
+
+    public void SetLearned(bool isLearned) => IsLearned = isLearned;
 
     // ---------- Senses ----------
 

@@ -84,6 +84,4 @@ public class AuthController : ApiController
             return userAgent.Length > 512 ? userAgent[..512] : userAgent;
         }
     }
-
-
 }

@@ -180,7 +180,19 @@ FE nên khai báo các danh sách này dưới dạng constant để hiển th�
 
 `Manual`, `ExternalApi`, `Generated` (không bắt buộc)
 
-### 3.6. TypeScript gợi ý
+### 3.6. `popularity`
+
+Số nguyên 1–5, hoặc `null` khi chưa được đánh giá.
+
+| Value | Gợi ý hiển thị |
+|---|---|
+| `5` | Rất phổ biến |
+| `4` | Phổ biến |
+| `3` | Khá phổ biến |
+| `2` | Ít gặp |
+| `1` | Hiếm gặp |
+
+### 3.7. TypeScript gợi ý
 
 ```ts
 export const PARTS_OF_SPEECH = ['Noun', 'Verb', 'Adjective', 'Adverb', 'Pronoun',
@@ -224,6 +236,8 @@ export interface WordSummary {
   text: string;
   slug: string;
   note: string | null;
+  popularity: number | null;       // 1-5, null: chưa đánh giá
+  isLearned: boolean;              // người dùng đánh dấu đã thuộc
   partsOfSpeech: PartOfSpeech[];   // không trùng lặp, theo thứ tự nghĩa
   vietnameseMeanings: string[];    // nghĩa tiếng Việt theo senseOrder
   createdAt: string;
@@ -236,6 +250,8 @@ export interface WordDetail {
   text: string;
   slug: string;
   note: string | null;
+  popularity: number | null;  // 1-5, null: chưa đánh giá
+  isLearned: boolean;         // người dùng đánh dấu đã thuộc
   createdAt: string;
   updatedAt: string | null;
   senses: WordSense[];        // sắp theo senseOrder
@@ -344,6 +360,7 @@ Về `relations`:
 | 5.23 | POST | `/api/topics` | Tạo chủ đề riêng | `Topic` |
 | 5.24 | PUT | `/api/topics/{topicId}` | Sửa chủ đề riêng | `Topic` |
 | 5.25 | DELETE | `/api/topics/{topicId}` | Xóa chủ đề riêng | `true` |
+| 5.26 | PUT | `/api/words/{wordId}/learned` | Đánh dấu đã thuộc/chưa thuộc | `boolean` |
 
 ID trên route phải là UUID hợp lệ; nếu không, server trả `404` (không có body envelope).
 
@@ -373,7 +390,7 @@ Nếu cache danh sách này phía FE thì cần làm mới sau khi tạo/sửa/x
 ### 5.2. Danh sách từ
 
 ```http
-GET /api/words?pageIndex=1&pageSize=20&search=rea&topicId=...&partOfSpeech=Verb&sortBy=createdAt&sortDirection=desc
+GET /api/words?pageIndex=1&pageSize=20&search=rea&topicId=...&partOfSpeech=Verb&popularity=5&isLearned=false&sortBy=createdAt&sortDirection=desc
 ```
 
 | Query | Kiểu | Mặc định | Ràng buộc |
@@ -383,8 +400,16 @@ GET /api/words?pageIndex=1&pageSize=20&search=rea&topicId=...&partOfSpeech=Verb&
 | `search` | string | – | Tìm theo `text`, không phân biệt hoa/thường, khớp một phần. Tối đa 200 ký tự |
 | `topicId` | UUID | – | Chỉ lấy từ thuộc chủ đề này |
 | `partOfSpeech` | string | – | Chỉ lấy từ có ít nhất một nghĩa thuộc loại từ này |
-| `sortBy` | string | `createdAt` | `createdAt` hoặc `text` |
-| `sortDirection` | string | `desc` | `asc` hoặc `desc` |
+| `popularity` | number | – | 1–5. Chỉ lấy từ có đúng độ phổ biến này |
+| `isLearned` | boolean | – | `true`: chỉ từ đã thuộc, `false`: chỉ từ chưa thuộc. Bỏ trống: lấy tất cả |
+| `sortBy` | string | `createdAt` | `createdAt` hoặc `text`. Chỉ xếp các từ cùng nhóm (xem bên dưới) |
+| `sortDirection` | string | `desc` | `asc` hoặc `desc`. Áp dụng cho `sortBy` |
+
+Thứ tự danh sách luôn là:
+
+1. Từ chưa thuộc trước, từ đã thuộc sau.
+2. Độ phổ biến từ cao xuống thấp; từ chưa đánh giá (`null`) ở cuối mỗi nhóm.
+3. Các từ giống nhau ở hai tiêu chí trên thì xếp theo `sortBy` và `sortDirection`.
 
 Response:
 
@@ -398,6 +423,8 @@ Response:
         "text": "read",
         "slug": "read",
         "note": "An irregular verb",
+        "popularity": 5,
+        "isLearned": false,
         "partsOfSpeech": ["Verb", "Noun"],
         "vietnameseMeanings": ["Đọc", "Sự đọc"],
         "createdAt": "2026-12-17T16:22:30.123456Z",
@@ -430,6 +457,8 @@ Response `data` là `WordDetail`:
   "text": "read",
   "slug": "read",
   "note": "An irregular verb",
+  "popularity": 5,
+  "isLearned": false,
   "createdAt": "2026-12-17T16:22:30.123456Z",
   "updatedAt": null,
   "senses": [
@@ -537,6 +566,9 @@ Request đầy đủ:
 | `forms` | Không | Tối đa 50 phần tử, **tối đa 1 form `Base`**. Mỗi phần tử theo bảng ở 5.13, thêm `pronunciations` (tùy chọn) |
 | `forms[].pronunciations` | Không | Mỗi phần tử theo bảng ở 5.16 |
 | `topicIds` | Không | Các UUID chủ đề hợp lệ; trùng lặp được bỏ qua |
+| `popularity` | Không | 1–5. Bỏ trống thì server hỏi AI |
+
+Khi không gửi `popularity`, request có thể chậm thêm tối đa khoảng 8 giây để chờ AI. AI lỗi hoặc quá thời gian thì từ **vẫn được lưu** với `popularity: null`. Từ mới luôn có `isLearned: false`.
 
 Response: `WordDetail` của từ vừa tạo (giống 5.3). Nếu không gửi form `Base`, `forms` trong response vẫn có form `Base` do server tự tạo.
 
@@ -564,6 +596,7 @@ PUT /api/words/{wordId}
 |---|---|---|
 | `text` | Có | Không rỗng, tối đa 200 |
 | `note` | Không | Tối đa 1000. Gửi `null` để xóa ghi chú |
+| `popularity` | Không | 1–5. Bỏ trống/`null` thì giữ giá trị cũ; nếu `text` đổi sang từ khác thì server hỏi lại AI |
 
 Chỉ sửa thông tin của từ, không sửa dữ liệu con. Response: `WordDetail`.
 
@@ -845,6 +878,18 @@ DELETE /api/topics/{topicId}
 Quyền: `Vocabulary.Delete`. Response `data: true`. Lỗi: `403 Topic.SystemReadOnly`, `404 Topic.NotFound`.
 
 Xóa hẳn, không khôi phục được. **Từ vựng không bị xóa**, chỉ mất liên kết với chủ đề này. Lịch sử bài tập vẫn còn, `topicId` của các phiên liên quan chuyển thành `null`. FE nên hỏi xác nhận trước khi xóa.
+
+### 5.26. Đánh dấu đã thuộc
+
+```http
+PUT /api/words/{wordId}/learned
+```
+
+```json
+{ "isLearned": true }
+```
+
+`isLearned` bắt buộc; gửi `false` để bỏ đánh dấu. Response `data` là trạng thái mới (`true`/`false`). Lỗi: `404 Word.NotFound`.
 
 ---
 

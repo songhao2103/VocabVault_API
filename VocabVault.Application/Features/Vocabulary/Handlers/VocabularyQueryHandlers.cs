@@ -23,6 +23,8 @@ internal sealed class GetWordsHandler(IWordRepository words, ICurrentUserService
             string.IsNullOrWhiteSpace(request.Search) ? null : VocabularyText.ToSlug(request.Search),
             request.TopicId,
             PartOfSpeech.Normalize(request.PartOfSpeech),
+            request.Popularity,
+            request.IsLearned,
             string.Equals(request.SortBy, "text", StringComparison.OrdinalIgnoreCase) ? WordSortField.Text : WordSortField.CreatedAt,
             !string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase));
 

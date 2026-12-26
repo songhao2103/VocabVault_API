@@ -17,6 +17,7 @@ internal class WordConf : FullAuditedEntityConfiguration<Word, Guid>
         builder.Property(x => x.Text).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Slug).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Note).HasMaxLength(1000);
+        builder.Property(x => x.IsLearned).HasDefaultValue(false);
 
         // Chỉ áp unique cho bản ghi chưa xóa mềm để người dùng có thể tạo lại từ đã xóa.
         builder.HasIndex(x => new { x.UserId, x.Slug })

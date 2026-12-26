@@ -43,7 +43,7 @@ internal static class VocabularyMappings
     {
         var senses = x.Senses.OrderBy(s => s.SenseOrder).ToArray();
         return new(
-            x.Id, x.Text, x.Slug, x.Note,
+            x.Id, x.Text, x.Slug, x.Note, x.Popularity, x.IsLearned,
             senses.Select(s => s.PartOfSpeech).Distinct().ToArray(),
             senses.Select(s => s.VietnameseMeaning).ToArray(),
             x.CreatedAt, x.UpdatedAt);
@@ -51,7 +51,7 @@ internal static class VocabularyMappings
 
     public static WordDetailDto ToDetailDto(Word x, IReadOnlyCollection<TopicDto> topics, IReadOnlyCollection<WordRelationDto> relations)
         => new(
-            x.Id, x.Text, x.Slug, x.Note, x.CreatedAt, x.UpdatedAt,
+            x.Id, x.Text, x.Slug, x.Note, x.Popularity, x.IsLearned, x.CreatedAt, x.UpdatedAt,
             x.Senses.OrderBy(s => s.SenseOrder).ThenBy(s => s.CreatedAt).Select(ToDto).ToArray(),
             x.Forms.OrderBy(f => FormTypeOrder(f.FormType)).ThenBy(f => f.CreatedAt).Select(ToDto).ToArray(),
             topics,

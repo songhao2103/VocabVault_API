@@ -55,14 +55,23 @@ public class WordRepository : BaseRepository<Word>, IWordRepository
         if (!string.IsNullOrEmpty(filter.PartOfSpeech))
             query = query.Where(x => x.Senses.Any(s => s.PartOfSpeech == filter.PartOfSpeech));
 
+        if (filter.Popularity is { } popularity)
+            query = query.Where(x => x.Popularity == popularity);
+
+        if (filter.IsLearned is { } isLearned)
+            query = query.Where(x => x.IsLearned == isLearned);
+
         var totalCount = await query.CountAsync(cancellationToken);
+
+        // PostgreSQL xếp NULL lên đầu khi giảm dần, nên coi từ chưa đánh giá là 0 để đưa xuống cuối nhóm.
+        var ordered = query.OrderBy(x => x.IsLearned).ThenByDescending(x => x.Popularity ?? 0);
 
         query = (filter.SortBy, filter.Descending) switch
         {
-            (WordSortField.Text, false) => query.OrderBy(x => x.Slug).ThenBy(x => x.Id),
-            (WordSortField.Text, true) => query.OrderByDescending(x => x.Slug).ThenBy(x => x.Id),
-            (_, false) => query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id),
-            _ => query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+            (WordSortField.Text, false) => ordered.ThenBy(x => x.Slug).ThenBy(x => x.Id),
+            (WordSortField.Text, true) => ordered.ThenByDescending(x => x.Slug).ThenBy(x => x.Id),
+            (_, false) => ordered.ThenBy(x => x.CreatedAt).ThenBy(x => x.Id),
+            _ => ordered.ThenByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
         };
 
         var items = await query

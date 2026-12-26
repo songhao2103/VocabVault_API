@@ -9,9 +9,12 @@ public sealed record CreateWordCommand(
     string? Note,
     IReadOnlyCollection<CreateWordSenseInput>? Senses,
     IReadOnlyCollection<CreateWordFormInput>? Forms,
-    IReadOnlyCollection<Guid>? TopicIds) : IRequest<Result<WordDetailDto>>;
+    IReadOnlyCollection<Guid>? TopicIds,
+    int? Popularity = null) : IRequest<Result<WordDetailDto>>;
 
-public sealed record UpdateWordCommand(Guid WordId, string Text, string? Note) : IRequest<Result<WordDetailDto>>;
+public sealed record UpdateWordCommand(Guid WordId, string Text, string? Note, int? Popularity = null)
+    : IRequest<Result<WordDetailDto>>;
+public sealed record SetWordLearnedCommand(Guid WordId, bool IsLearned) : IRequest<Result<bool>>;
 public sealed record DeleteWordCommand(Guid WordId) : IRequest<Result<bool>>;
 
 public sealed record AddWordRelationCommand(Guid WordId, Guid TargetWordId, string RelationType, string? Note)

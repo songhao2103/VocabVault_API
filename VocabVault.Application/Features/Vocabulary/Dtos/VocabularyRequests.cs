@@ -1,9 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace VocabVault.Application.Features.Vocabulary.Dtos;
 
 // Request body cho các endpoint có id trên route. Controller ghép id route + body thành command,
 // nên client không thể ghi đè id/ownership qua body.
 
-public sealed record UpdateWordRequest(string Text, string? Note);
+public sealed record UpdateWordRequest(string Text, string? Note, int? Popularity = null);
+
+public sealed record SetWordLearnedRequest([property: JsonRequired] bool IsLearned);
 
 public sealed record WordSenseRequest(
     string PartOfSpeech,

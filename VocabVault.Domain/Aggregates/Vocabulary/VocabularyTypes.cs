@@ -40,6 +40,15 @@ public static class WordFormType
     public static string? Normalize(string? value) => VocabularyTypeSet.Normalize(All, value);
 }
 
+/// <summary>Thang độ phổ biến của từ: 1 (rất hiếm) đến 5 (rất phổ biến).</summary>
+public static class WordPopularity
+{
+    public const int Min = 1;
+    public const int Max = 5;
+
+    public static bool IsValid(int value) => value is >= Min and <= Max;
+}
+
 public static class AccentType
 {
     public const string US = "US";

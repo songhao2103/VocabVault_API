@@ -47,6 +47,10 @@ internal static class VocabularyRules
     public static IRuleBuilderOptions<T, int?> OptionalSenseOrder<T>(this IRuleBuilder<T, int?> rule)
         => rule.Must(x => x is null || x >= 1).WithMessage("SenseOrder phải lớn hơn hoặc bằng 1.");
 
+    public static IRuleBuilderOptions<T, int?> OptionalPopularity<T>(this IRuleBuilder<T, int?> rule)
+        => rule.Must(x => x is null || WordPopularity.IsValid(x.Value))
+            .WithMessage($"Popularity phải từ {WordPopularity.Min} đến {WordPopularity.Max}.");
+
     public static IRuleBuilderOptions<T, Guid> RequiredId<T>(this IRuleBuilder<T, Guid> rule, string name)
         => rule.NotEqual(Guid.Empty).WithMessage($"{name} không hợp lệ.");
 

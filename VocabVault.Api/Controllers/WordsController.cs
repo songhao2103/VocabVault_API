@@ -30,7 +30,12 @@ public sealed class WordsController(IMediator mediator) : ApiController(mediator
     [HasPermission(PermissionCodes.Vocabulary.Update)]
     [HttpPut("{wordId:guid}")]
     public async Task<IActionResult> Update(Guid wordId, UpdateWordRequest request, CancellationToken cancellationToken)
-        => FromResult(await _mediator.Send(new UpdateWordCommand(wordId, request.Text, request.Note), cancellationToken));
+        => FromResult(await _mediator.Send(new UpdateWordCommand(wordId, request.Text, request.Note, request.Popularity), cancellationToken));
+
+    [HasPermission(PermissionCodes.Vocabulary.Update)]
+    [HttpPut("{wordId:guid}/learned")]
+    public async Task<IActionResult> SetLearned(Guid wordId, SetWordLearnedRequest request, CancellationToken cancellationToken)
+        => FromResult(await _mediator.Send(new SetWordLearnedCommand(wordId, request.IsLearned), cancellationToken));
 
     [HasPermission(PermissionCodes.Vocabulary.Delete)]
     [HttpDelete("{wordId:guid}")]

@@ -15,8 +15,6 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
 
         RuleFor(x => x.Password)
             .NotEmpty()
-                .WithMessage("Mật khẩu không được để trống.")
-            .MinimumLength(8)
-                .WithMessage("Mật khẩu phải có ít nhất 8 ký tự.");
+                .WithMessage("Mật khẩu không được để trống.");
     }
 }

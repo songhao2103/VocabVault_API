@@ -9,7 +9,8 @@ using VocabVault.Domain.Interfaces;
 namespace VocabVault.Application.Features.Vocabulary.Handlers;
 
 internal sealed class CreateWordHandler(
-    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio,
+    IAiTextGenerator ai)
     : IRequestHandler<CreateWordCommand, Result<WordDetailDto>>
 {
     public async Task<Result<WordDetailDto>> Handle(CreateWordCommand request, CancellationToken cancellationToken)
@@ -57,6 +58,9 @@ internal sealed class CreateWordHandler(
         foreach (var topicId in topicIds)
             word.AssignTopic(topicId);
 
+        // Gọi AI sau mọi kiểm tra và trước khi ghi DB; AI lỗi thì vẫn lưu từ với Popularity = null.
+        word.SetPopularity(request.Popularity ?? await WordPopularityRater.RateAsync(ai, word.Text, cancellationToken));
+
         await words.AddAsync(word, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -65,7 +69,8 @@ internal sealed class CreateWordHandler(
 }
 
 internal sealed class UpdateWordHandler(
-    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio)
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio,
+    IAiTextGenerator ai)
     : IRequestHandler<UpdateWordCommand, Result<WordDetailDto>>
 {
     public async Task<Result<WordDetailDto>> Handle(UpdateWordCommand request, CancellationToken cancellationToken)
@@ -76,14 +81,38 @@ internal sealed class UpdateWordHandler(
         if (word is null) return VocabularyErrors.WordNotFound;
 
         var slug = VocabularyText.ToSlug(request.Text);
-        if (slug != word.Slug &&
+        var textChanged = slug != word.Slug;
+        if (textChanged &&
             await words.AnyAsync(x => x.UserId == userId && x.Slug == slug && x.Id != word.Id, cancellationToken))
             return VocabularyErrors.WordDuplicate;
 
         word.Update(request.Text, request.Note);
+
+        // Không gửi Popularity: giữ giá trị cũ, trừ khi đổi sang từ khác thì giá trị cũ không còn đúng.
+        if (request.Popularity is not null)
+            word.SetPopularity(request.Popularity);
+        else if (textChanged)
+            word.SetPopularity(await WordPopularityRater.RateAsync(ai, word.Text, cancellationToken));
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return await WordDetailLoader.LoadAsync(words, unitOfWork, audio, word.Id, userId, cancellationToken);
+    }
+}
+
+internal sealed class SetWordLearnedHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+    : IRequestHandler<SetWordLearnedCommand, Result<bool>>
+{
+    public async Task<Result<bool>> Handle(SetWordLearnedCommand request, CancellationToken cancellationToken)
+    {
+        if (currentUser.GetCurrentUserId() is not { } userId) return VocabularyErrors.Unauthenticated;
+
+        var word = await words.FirstOrDefaultAsync(x => x.Id == request.WordId && x.UserId == userId, cancellationToken);
+        if (word is null) return VocabularyErrors.WordNotFound;
+
+        word.SetLearned(request.IsLearned);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return word.IsLearned;
     }
 }
 
