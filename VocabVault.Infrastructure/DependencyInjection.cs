@@ -29,6 +29,22 @@ public static class DependencyInjection
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
         });
+
+        var redisConnection = configuration.GetConnectionString("Redis");
+        if (string.IsNullOrWhiteSpace(redisConnection))
+        {
+            // Không cấu hình Redis thì cache trong RAM của API.
+            services.AddDistributedMemoryCache();
+        }
+        else
+        {
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = redisConnection;
+                options.InstanceName = "vocabvault:";
+            });
+        }
+
         services.AddOptions<AdminUserOption>()
             .Bind(configuration.GetSection(AdminUserOption.SectionName));
 

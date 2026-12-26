@@ -16,9 +16,11 @@ services:
       ASPNETCORE_HTTP_PORTS: 8080
       ConnectionStrings__DefaultConnection: "Host=160.22.161.13;Port=5432;Database=vocabvault_dev_db;Username=vocabvault_user;Password=Dragonfly1122@"
       Serilog__WriteTo__1__Args__serverUrl: "http://seq:5341"
+      ConnectionStrings__Redis: "redis:6379,abortConnect=false,connectTimeout=2000,syncTimeout=1000,asyncTimeout=1000"
 
     depends_on:
       - seq
+      - redis
 
   seq:
     image: datalust/seq:latest
@@ -31,5 +33,17 @@ services:
     volumes:
       - vocabvault_seq_data:/data
 
+  redis:
+    image: redis:7-alpine
+    container_name: vocabvault-redis
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 volumes:
   vocabvault_seq_data:
