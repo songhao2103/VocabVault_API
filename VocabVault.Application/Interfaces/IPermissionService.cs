@@ -6,7 +6,7 @@ public interface IPermissionService
     Task<IReadOnlySet<string>> GetPermissionsAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Xoá cache quyền của các user; gọi sau khi phân quyền của họ thay đổi.</summary>
-    void Invalidate(IEnumerable<Guid> userIds);
+    Task InvalidateAsync(IEnumerable<Guid> userIds);
 
-    void Invalidate(Guid userId) => Invalidate([userId]);
+    Task InvalidateAsync(Guid userId) => InvalidateAsync([userId]);
 }

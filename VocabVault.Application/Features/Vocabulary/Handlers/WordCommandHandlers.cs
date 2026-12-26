@@ -1,4 +1,5 @@
 using MediatR;
+using VocabVault.Application.Features.Dashboard.Handlers;
 using VocabVault.Application.Features.Vocabulary.Commands;
 using VocabVault.Application.Features.Vocabulary.Dtos;
 using VocabVault.Application.Interfaces;
@@ -9,7 +10,7 @@ using VocabVault.Domain.Interfaces;
 namespace VocabVault.Application.Features.Vocabulary.Handlers;
 
 internal sealed class CreateWordHandler(
-    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio,
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, ICacheService cache, IPronunciationAudioLookup audio,
     IAiTextGenerator ai)
     : IRequestHandler<CreateWordCommand, Result<WordDetailDto>>
 {
@@ -63,13 +64,14 @@ internal sealed class CreateWordHandler(
 
         await words.AddAsync(word, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cache.RemoveDashboardAsync(userId);
 
         return await WordDetailLoader.LoadAsync(words, unitOfWork, audio, word.Id, userId, cancellationToken);
     }
 }
 
 internal sealed class UpdateWordHandler(
-    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPronunciationAudioLookup audio,
+    IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, ICacheService cache, IPronunciationAudioLookup audio,
     IAiTextGenerator ai)
     : IRequestHandler<UpdateWordCommand, Result<WordDetailDto>>
 {
@@ -95,12 +97,13 @@ internal sealed class UpdateWordHandler(
             word.SetPopularity(await WordPopularityRater.RateAsync(ai, word.Text, cancellationToken));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cache.RemoveDashboardAsync(userId);
 
         return await WordDetailLoader.LoadAsync(words, unitOfWork, audio, word.Id, userId, cancellationToken);
     }
 }
 
-internal sealed class SetWordLearnedHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class SetWordLearnedHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, ICacheService cache)
     : IRequestHandler<SetWordLearnedCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(SetWordLearnedCommand request, CancellationToken cancellationToken)
@@ -112,11 +115,12 @@ internal sealed class SetWordLearnedHandler(IWordRepository words, IUnitOfWork u
 
         word.SetLearned(request.IsLearned);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cache.RemoveDashboardAsync(userId);
         return word.IsLearned;
     }
 }
 
-internal sealed class DeleteWordHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+internal sealed class DeleteWordHandler(IWordRepository words, IUnitOfWork unitOfWork, ICurrentUserService currentUser, ICacheService cache)
     : IRequestHandler<DeleteWordCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(DeleteWordCommand request, CancellationToken cancellationToken)
@@ -134,6 +138,7 @@ internal sealed class DeleteWordHandler(IWordRepository words, IUnitOfWork unitO
 
         words.Remove(word);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cache.RemoveDashboardAsync(userId);
         return true;
     }
 }

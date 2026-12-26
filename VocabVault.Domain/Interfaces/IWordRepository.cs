@@ -31,8 +31,12 @@ public interface IWordRepository : IRepository<Word>
 
     /// <summary>
     /// Từ chưa thuộc xếp trước, rồi độ phổ biến giảm dần (chưa đánh giá xếp cuối nhóm), rồi tới SortBy/Descending.
+    /// Nếu có TimeDescending thì chỉ xếp theo thời gian tạo.
     /// </summary>
     Task<PagedList<Word>> GetPagedAsync(WordListFilter filter, CancellationToken cancellationToken = default);
+
+    /// <summary>Đếm từ của userId; New là số từ được tạo từ <paramref name="newSince"/> (UTC) trở đi.</summary>
+    Task<WordCounts> GetCountsAsync(Guid userId, DateTime newSince, CancellationToken cancellationToken = default);
 }
 
 public sealed record WordListFilter(
@@ -45,6 +49,9 @@ public sealed record WordListFilter(
     int? Popularity,
     bool? IsLearned,
     WordSortField SortBy,
-    bool Descending);
+    bool Descending,
+    bool? TimeDescending = null);
+
+public sealed record WordCounts(int Total, int Unlearned, int New);
 
 public enum WordSortField { CreatedAt, Text }

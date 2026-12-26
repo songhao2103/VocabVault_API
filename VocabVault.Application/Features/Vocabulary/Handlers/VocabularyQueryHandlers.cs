@@ -26,7 +26,10 @@ internal sealed class GetWordsHandler(IWordRepository words, ICurrentUserService
             request.Popularity,
             request.IsLearned,
             string.Equals(request.SortBy, "text", StringComparison.OrdinalIgnoreCase) ? WordSortField.Text : WordSortField.CreatedAt,
-            !string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase));
+            !string.Equals(request.SortDirection, "asc", StringComparison.OrdinalIgnoreCase),
+            string.IsNullOrWhiteSpace(request.TimeSort)
+                ? null
+                : string.Equals(request.TimeSort.Trim(), "desc", StringComparison.OrdinalIgnoreCase));
 
         var page = await words.GetPagedAsync(filter, cancellationToken);
         return page.Map(VocabularyMappings.ToSummaryDto);

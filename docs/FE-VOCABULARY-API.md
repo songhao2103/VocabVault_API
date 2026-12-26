@@ -361,6 +361,8 @@ Về `relations`:
 | 5.24 | PUT | `/api/topics/{topicId}` | Sửa chủ đề riêng | `Topic` |
 | 5.25 | DELETE | `/api/topics/{topicId}` | Xóa chủ đề riêng | `true` |
 | 5.26 | PUT | `/api/words/{wordId}/learned` | Đánh dấu đã thuộc/chưa thuộc | `boolean` |
+| 5.27 | GET | `/api/dashboard/stats` | Số liệu tổng quan cho dashboard | `DashboardStats` |
+| 5.28 | GET | `/api/dashboard/unlearned-words` | Các từ chưa thuộc cho dashboard | `WordSummary[]` |
 
 ID trên route phải là UUID hợp lệ; nếu không, server trả `404` (không có body envelope).
 
@@ -404,8 +406,9 @@ GET /api/words?pageIndex=1&pageSize=20&search=rea&topicId=...&partOfSpeech=Verb&
 | `isLearned` | boolean | – | `true`: chỉ từ đã thuộc, `false`: chỉ từ chưa thuộc. Bỏ trống: lấy tất cả |
 | `sortBy` | string | `createdAt` | `createdAt` hoặc `text`. Chỉ xếp các từ cùng nhóm (xem bên dưới) |
 | `sortDirection` | string | `desc` | `asc` hoặc `desc`. Áp dụng cho `sortBy` |
+| `timeSort` | string | – | `asc` (cũ nhất trước) hoặc `desc` (mới nhất trước). Có giá trị thì chỉ xếp theo `createdAt`, bỏ qua `sortBy`, `sortDirection` và thứ tự mặc định bên dưới |
 
-Thứ tự danh sách luôn là:
+Khi không gửi `timeSort`, thứ tự danh sách là:
 
 1. Từ chưa thuộc trước, từ đã thuộc sau.
 2. Độ phổ biến từ cao xuống thấp; từ chưa đánh giá (`null`) ở cuối mỗi nhóm.
@@ -890,6 +893,28 @@ PUT /api/words/{wordId}/learned
 ```
 
 `isLearned` bắt buộc; gửi `false` để bỏ đánh dấu. Response `data` là trạng thái mới (`true`/`false`). Lỗi: `404 Word.NotFound`.
+
+### 5.27. Số liệu dashboard
+
+```http
+GET /api/dashboard/stats
+```
+
+```json
+{ "totalWords": 120, "unlearnedWords": 45, "newWords": 8 }
+```
+
+`newWords` là số từ được thêm trong 7 ngày gần nhất (tính lùi từ hiện tại, không theo tuần lịch), gồm cả từ đã thuộc. Người dùng chưa có từ nào thì cả ba số bằng `0`.
+
+### 5.28. Từ chưa thuộc trên dashboard
+
+```http
+GET /api/dashboard/unlearned-words?limit=10
+```
+
+`limit` từ `1` đến `50`, mặc định `10`; ngoài khoảng này trả `400 Validation.Failed`. Response `data` là mảng `WordSummary` (không phân trang), xếp theo `createdAt` tăng dần (từ thêm lâu nhất trước). Muốn xem toàn bộ thì dùng `GET /api/words?isLearned=false&timeSort=asc`.
+
+Dữ liệu 5.27 và 5.28 được server cache tối đa 5 phút và tự làm mới khi người dùng thêm/sửa/xóa từ, đánh dấu đã thuộc hoặc thay đổi nghĩa. FE chỉ cần gọi lại API sau các thao tác đó.
 
 ---
 

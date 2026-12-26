@@ -66,11 +66,13 @@ public class WordRepository : BaseRepository<Word>, IWordRepository
         // PostgreSQL xếp NULL lên đầu khi giảm dần, nên coi từ chưa đánh giá là 0 để đưa xuống cuối nhóm.
         var ordered = query.OrderBy(x => x.IsLearned).ThenByDescending(x => x.Popularity ?? 0);
 
-        query = (filter.SortBy, filter.Descending) switch
+        query = (filter.TimeDescending, filter.SortBy, filter.Descending) switch
         {
-            (WordSortField.Text, false) => ordered.ThenBy(x => x.Slug).ThenBy(x => x.Id),
-            (WordSortField.Text, true) => ordered.ThenByDescending(x => x.Slug).ThenBy(x => x.Id),
-            (_, false) => ordered.ThenBy(x => x.CreatedAt).ThenBy(x => x.Id),
+            (false, _, _) => query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id),
+            (true, _, _) => query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id),
+            (_, WordSortField.Text, false) => ordered.ThenBy(x => x.Slug).ThenBy(x => x.Id),
+            (_, WordSortField.Text, true) => ordered.ThenByDescending(x => x.Slug).ThenBy(x => x.Id),
+            (_, _, false) => ordered.ThenBy(x => x.CreatedAt).ThenBy(x => x.Id),
             _ => ordered.ThenByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
         };
 
@@ -82,6 +84,23 @@ public class WordRepository : BaseRepository<Word>, IWordRepository
             .ToListAsync(cancellationToken);
 
         return new PagedList<Word>(items, filter.PageIndex, filter.PageSize, totalCount);
+    }
+
+    public async Task<WordCounts> GetCountsAsync(Guid userId, DateTime newSince, CancellationToken cancellationToken = default)
+    {
+        // GroupBy hằng số để lấy cả ba số trong một query; user chưa có từ nào thì không có group.
+        var counts = await _dbSet
+            .Where(x => x.UserId == userId)
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                Unlearned = g.Count(x => !x.IsLearned),
+                New = g.Count(x => x.CreatedAt >= newSince)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return counts is null ? new WordCounts(0, 0, 0) : new WordCounts(counts.Total, counts.Unlearned, counts.New);
     }
 
     private IQueryable<Word> AggregateQuery(Guid userId)

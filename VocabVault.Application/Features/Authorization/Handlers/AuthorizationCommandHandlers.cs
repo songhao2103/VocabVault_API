@@ -21,7 +21,7 @@ internal static class PermissionCacheInvalidation
     public static async Task InvalidateRoleMembersAsync(IUnitOfWork unitOfWork, IPermissionService permissionService, Guid roleId, CancellationToken cancellationToken)
     {
         var members = await unitOfWork.Repository<UserRole>().FindAsync(x => x.RoleId == roleId, cancellationToken);
-        permissionService.Invalidate(members.Select(x => x.UserId));
+        await permissionService.InvalidateAsync(members.Select(x => x.UserId));
     }
 }
 
@@ -38,7 +38,7 @@ internal sealed class AssignRoleToUserHandler(IUnitOfWork unitOfWork, IPermissio
         if (await links.AnyAsync(x => x.UserId == request.UserId && x.RoleId == request.RoleId, cancellationToken)) return AuthorizationErrors.Conflict("UserRole");
         await links.AddAsync(user.AssignRole(request.RoleId), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        permissionService.Invalidate(request.UserId);
+        await permissionService.InvalidateAsync(request.UserId);
         return true;
     }
 }
@@ -56,7 +56,7 @@ internal sealed class RemoveRoleFromUserHandler(IUnitOfWork unitOfWork, IPermiss
         user.RemoveRole(request.RoleId);
         links.Remove(link);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        permissionService.Invalidate(request.UserId);
+        await permissionService.InvalidateAsync(request.UserId);
         return true;
     }
 }
@@ -74,7 +74,7 @@ internal sealed class AssignPermissionToUserHandler(IUnitOfWork unitOfWork, IPer
         if (await links.AnyAsync(x => x.UserId == request.UserId && x.PermissionId == request.PermissionId, cancellationToken)) return AuthorizationErrors.Conflict("UserPermission");
         await links.AddAsync(user.AssignPermission(request.PermissionId), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        permissionService.Invalidate(request.UserId);
+        await permissionService.InvalidateAsync(request.UserId);
         return true;
     }
 }
@@ -92,7 +92,7 @@ internal sealed class RemovePermissionFromUserHandler(IUnitOfWork unitOfWork, IP
         user.RemovePermission(request.PermissionId);
         links.Remove(link);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        permissionService.Invalidate(request.UserId);
+        await permissionService.InvalidateAsync(request.UserId);
         return true;
     }
 }

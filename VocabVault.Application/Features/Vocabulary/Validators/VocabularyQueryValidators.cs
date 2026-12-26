@@ -20,5 +20,6 @@ public sealed class GetWordsQueryValidator : AbstractValidator<GetWordsQuery>
         RuleFor(x => x.Popularity).OptionalPopularity();
         RuleFor(x => x.SortBy).OneOf("SortBy", SortFields);
         RuleFor(x => x.SortDirection).OneOf("SortDirection", SortDirections);
+        RuleFor(x => x.TimeSort).OptionalOneOf("TimeSort", SortDirections);
     }
 }

@@ -45,6 +45,8 @@ public static class DependencyInjection
             });
         }
 
+        services.AddSingleton<ICacheService, CacheService>();
+
         services.AddOptions<AdminUserOption>()
             .Bind(configuration.GetSection(AdminUserOption.SectionName));
 
