@@ -1,102 +1,102 @@
-﻿
-name: Deploy BE VocabVault
+﻿name: Deploy VocabVault
 
 on:
   push:
-    branches:
-      - main
-      - develop
-
+    branches: [main, develop]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  ENV_NAME: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+
 jobs:
-  build-and-deploy:
+  changes:
+    if: github.ref_name == 'main' || github.ref_name == 'develop'
     runs-on: ubuntu-latest
-
+    outputs:
+      services: ${{ steps.pick.outputs.services }}
     steps:
-      # 1. Checkout source code
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      # 2. Xác định môi trường theo branch
-      - name: Set Environment Variables
-        shell: bash
-        run: |
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            echo "IMAGE_NAME=vocabvault-api-prod" >> "$GITHUB_ENV"
-            echo "DEPLOY_DIR=/opt/vocabvault-prod" >> "$GITHUB_ENV"
-            echo "COMPOSE_FILE=compose.prod.yaml" >> "$GITHUB_ENV"
-
-          elif [[ "$GITHUB_REF_NAME" == "develop" ]]; then
-            echo "IMAGE_NAME=vocabvault-api-dev" >> "$GITHUB_ENV"
-            echo "DEPLOY_DIR=/opt/vocabvault-dev" >> "$GITHUB_ENV"
-            echo "COMPOSE_FILE=compose.dev.yaml" >> "$GITHUB_ENV"
-
-          else
-            echo "Branch không được hỗ trợ deploy"
-            exit 1
-          fi
-
-      # 3. Setup .NET 9
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name == 'push'
         with:
-          dotnet-version: '9.0.x'
+          base: ${{ github.ref_name }}
+          filters: |
+            api:
+              - 'VocabVault.Api/**'
+              - 'VocabVault.Application/**'
+              - 'VocabVault.Domain/**'
+              - 'VocabVault.Infrastructure/**'
+              - 'Dockerfile'
+            gateway:
+              - 'VocabVault.Gateway/**'
+      - id: pick
+        env:
+          CHANGED: ${{ steps.filter.outputs.changes }}
+        run: |
+          # Chạy tay thì build tất cả
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            CHANGED='["api","gateway"]'
+          fi
+          echo "services=$CHANGED" >> "$GITHUB_OUTPUT"
 
-      # 4. Restore dependencies
-      - name: Restore
-        run: dotnet restore VocabVault.Api/VocabVault.Api.csproj
-
-      # 5. Build application
-      - name: Build Application
-        run: dotnet build VocabVault.Api/VocabVault.Api.csproj --configuration Release --no-restore
-
-      # 6. Login Docker Hub
-      - name: Login Docker Hub
-        uses: docker/login-action@v3
+  build:
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      # 7. Build and Push Docker Image
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./Dockerfile
+          file: ${{ matrix.service == 'gateway' && 'VocabVault.Gateway/Dockerfile' || 'Dockerfile' }}
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/vocabvault-${{ matrix.service }}-${{ env.ENV_NAME }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/vocabvault-${{ matrix.service }}-${{ env.ENV_NAME }}:${{ github.sha }}
 
-      # 8. Deploy to VPS
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1
+  deploy:
+    needs: [changes, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
         env:
-          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
-          COMPOSE_FILE: ${{ env.COMPOSE_FILE }}
-
+          SERVICES: ${{ join(fromJSON(needs.changes.outputs.services), ' ') }}
+          IMAGE_TAG: ${{ github.sha }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: DEPLOY_DIR,COMPOSE_FILE
-
+          envs: SERVICES,IMAGE_TAG,ENV_NAME
           script: |
             set -e
+            cd "/opt/vocabvault-$ENV_NAME"
+            FILE="compose.$ENV_NAME.yaml"
 
-            echo "Deploy directory: $DEPLOY_DIR"
-            echo "Compose file: $COMPOSE_FILE"
+            for s in $SERVICES; do
+              KEY="$(echo "$s" | tr a-z A-Z)_TAG"
+              grep -q "^$KEY=" .env || { echo "Thiếu $KEY trong .env"; exit 1; }
+              sed -i "s|^$KEY=.*|$KEY=$IMAGE_TAG|" .env
+            done
 
-            cd "$DEPLOY_DIR"
+            docker compose -f "$FILE" pull $SERVICES
+            docker compose -f "$FILE" up -d
 
-            echo "Pulling latest Docker image..."
-            docker compose -f "$COMPOSE_FILE" pull
-
-            echo "Restarting API..."
-            docker compose -f "$COMPOSE_FILE" up -d
-
-            echo "Checking container status..."
-            docker compose -f "$COMPOSE_FILE" ps
-
-            echo "Deployment completed!"
+            PORT="$(grep '^GATEWAY_PORT=' .env | cut -d= -f2)"
+            curl -fsS --retry 10 --retry-delay 3 --retry-all-errors \
+              "http://127.0.0.1:$PORT/gateway/health"
+            docker compose -f "$FILE" ps
